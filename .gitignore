@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+data/
+backups/
+*.db
+*.db-wal
+*.db-shm
+.env
+# personal data exports
+*_backup_*.json

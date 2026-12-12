@@ -1,0 +1,1512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#1B4D46" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Kharcha" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="icon" href="/static/icons/icon-192.png" />
+<link rel="apple-touch-icon" href="/static/icons/icon-192.png" />
+<title>Kharcha & Len-Den</title>
+<style>
+  :root {
+    --primary: #1B4D46;
+    --primary-light: #2E6F65;
+    --daily: #2D5A7B;
+    --udhar: #B5651D;
+    --bg: #F3F7F5;
+    --card: #FFFFFF;
+    --border: #D2E0DC;
+    --text: #182B27;
+    --muted: #58706B;
+    --green-bg: #DEF4E8;
+    --green-txt: #146C43;
+    --red-bg: #FCE4E4;
+    --red-txt: #B02A37;
+    --amber-bg: #FEF3C7;
+    --amber-txt: #92400E;
+    --zebra: #F8FBFA;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+  }
+  /* Top Header */
+  .topbar {
+    background: var(--primary);
+    color: #fff;
+    padding: 12px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-badge {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: #E6F2EE; color: var(--primary);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 20px;
+  }
+  .brand h1 { font-size: 17px; font-weight: 700; letter-spacing: 0.2px; }
+  .brand p { font-size: 11.5px; color: #CBE3DD; }
+  .top-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .filter-box {
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(255,255,255,0.14);
+    padding: 5px 10px; border-radius: 8px;
+  }
+  .filter-box label { font-size: 12px; font-weight: 600; color: #E6F2EE; }
+  .filter-box select {
+    background: #fff; color: var(--primary); font-weight: 700;
+    border: none; border-radius: 6px; padding: 4px 8px; font-size: 13px; cursor: pointer;
+  }
+  .btn {
+    border: none; border-radius: 8px; padding: 7px 13px;
+    font-size: 12.5px; font-weight: 600; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px;
+    transition: opacity 0.15s, transform 0.1s;
+    text-decoration: none;
+  }
+  .btn:hover { opacity: 0.92; }
+  .btn:active { transform: scale(0.98); }
+  .btn-light { background: #E6F2EE; color: var(--primary); }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-daily { background: var(--daily); color: #fff; }
+  .btn-udhar { background: var(--udhar); color: #fff; }
+  .btn-success { background: #198754; color: #fff; }
+  .btn-danger { background: #DC3545; color: #fff; padding: 4px 9px; font-size: 11.5px; }
+  .btn-edit { background: #E9ECEF; color: #212529; padding: 4px 9px; font-size: 11.5px; }
+  .btn-outline { background: transparent; border: 1px solid rgba(255,255,255,0.45); color: #fff; }
+
+  /* Nav Tabs */
+  .nav-tabs {
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+    padding: 0 16px;
+    display: flex;
+    overflow-x: auto;
+    gap: 4px;
+  }
+  .tab-btn {
+    background: none; border: none; border-bottom: 3px solid transparent;
+    padding: 12px 15px; font-size: 13.5px; font-weight: 600;
+    color: var(--muted); cursor: pointer; white-space: nowrap;
+  }
+  .tab-btn:hover { color: var(--primary); background: #F6FAF8; }
+  .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); background: #F0F7F5; }
+
+  /* Main Container */
+  .container { max-width: 1360px; margin: 18px auto; padding: 0 16px 40px; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* KPI Grid */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .kpi-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--primary);
+    border-radius: 10px;
+    padding: 13px 15px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.03);
+  }
+  .kpi-card.daily { border-top-color: var(--daily); }
+  .kpi-card.udhar { border-top-color: var(--udhar); }
+  .kpi-lbl { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+  .kpi-val { font-size: 22px; font-weight: 800; color: var(--primary); margin: 4px 0 2px; }
+  .kpi-card.daily .kpi-val { color: var(--daily); }
+  .kpi-card.udhar .kpi-val { color: var(--udhar); }
+  .kpi-sub { font-size: 11.5px; color: var(--muted); }
+
+  /* Panels & Grids */
+  .grid-2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 16px; margin-bottom: 16px; }
+  @media (max-width: 960px) { .grid-2 { grid-template-columns: 1fr; } }
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.03);
+  }
+  .panel-hdr {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 10px; margin-bottom: 12px; padding-bottom: 8px;
+    border-bottom: 1px solid #E8F0ED;
+  }
+  .panel-hdr h2 { font-size: 15.5px; font-weight: 700; color: var(--primary); }
+
+  /* Forms */
+  .form-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    align-items: end;
+    background: #F7FBF9;
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid #DCEBE6;
+    margin-bottom: 14px;
+  }
+  .fg { display: flex; flex-direction: column; gap: 4px; }
+  .fg label { font-size: 11.5px; font-weight: 700; color: var(--muted); }
+  .fg input, .fg select {
+    padding: 8px 10px; border: 1px solid #C4D6D0; border-radius: 7px;
+    font-size: 13.5px; background: #fff; color: var(--text); width: 100%;
+  }
+  .fg input:focus, .fg select:focus { outline: 2px solid var(--primary-light); border-color: var(--primary); }
+  .auto-pill {
+    padding: 8px 10px; border-radius: 7px; background: #EBF1EF;
+    font-size: 13px; font-weight: 600; color: var(--primary); border: 1px dashed #B5CBC4;
+  }
+
+  /* Tables */
+  .tbl-wrap { overflow-x: auto; max-height: 520px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    background: var(--primary); color: #fff; font-weight: 600;
+    padding: 9px 10px; text-align: left; position: sticky; top: 0; z-index: 5;
+    white-space: nowrap;
+  }
+  th.daily-th { background: var(--daily); }
+  th.udhar-th { background: var(--udhar); }
+  td { padding: 8px 10px; border-bottom: 1px solid #E7EFEA; vertical-align: middle; }
+  tr:nth-child(even) td { background: var(--zebra); }
+  tr:hover td { background: #EDF6F3; }
+  tr.tot-row td { background: #DCEBE6 !important; font-weight: 800; color: var(--primary); border-top: 2px solid var(--primary); }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .ctr { text-align: center; }
+
+  /* Badges */
+  .badge {
+    display: inline-block; padding: 3px 8px; border-radius: 99px;
+    font-size: 11.5px; font-weight: 700; white-space: nowrap;
+  }
+  .b-green { background: var(--green-bg); color: var(--green-txt); }
+  .b-red { background: var(--red-bg); color: var(--red-txt); }
+  .b-amber { background: var(--amber-bg); color: var(--amber-txt); }
+  .b-grey { background: #EDF0F2; color: #59656F; }
+
+  /* Progress Bar */
+  .prog-bg { width: 100%; height: 8px; background: #E3ECE9; border-radius: 99px; overflow: hidden; }
+  .prog-fill { height: 100%; background: var(--primary); border-radius: 99px; }
+  .prog-fill.over { background: #DC3545; }
+
+  /* Modal */
+  .modal-backdrop {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+    z-index: 200; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: #fff; border-radius: 12px; max-width: 520px; width: 100%;
+    padding: 20px; box-shadow: 0 12px 32px rgba(0,0,0,0.2);
+  }
+  .modal h3 { color: var(--primary); margin-bottom: 12px; font-size: 16px; }
+  .modal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 20px; right: 20px; background: var(--primary);
+    color: #fff; padding: 11px 16px; border-radius: 9px; font-size: 13px;
+    font-weight: 600; box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+    z-index: 300; display: none;
+  }
+  .toast.show { display: block; }
+  /* ---- Mobile app tweaks ---- */
+  .topbar { padding-top: max(12px, env(safe-area-inset-top)); }
+  @media (max-width: 640px) {
+    .topbar { padding-left: 12px; padding-right: 12px; gap: 8px; }
+    .topbar h1 { font-size: 16px; }
+    .topbar p { display: none; }
+    .top-actions { width: 100%; }
+    .top-actions .btn { padding: 7px 10px; font-size: 12.5px; }
+    .nav-tabs { position: sticky; top: 0; z-index: 20; -webkit-overflow-scrolling: touch; }
+    .tab-btn { white-space: nowrap; }
+    input, select, textarea { font-size: 16px !important; } /* stop iOS zoom on focus */
+    .tbl-wrap { max-height: 60vh; }
+  }
+  #installBtn { display: none; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <div class="brand-badge">₹</div>
+    <div>
+      <h1>Kharcha & Len-Den Manager</h1>
+      <p>Cloud App • Auto-Backup & Excel Report</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <div class="filter-box">
+      <label for="globalMonth">Month:</label>
+      <select id="globalMonth" onchange="onGlobalMonthChange()"></select>
+    </div>
+    <a class="btn btn-light" href="/api/export/excel">📊 Excel Report (.xlsx)</a>
+    <button class="btn btn-success" onclick="triggerManualBackup()">💾 Backup Now</button>
+    <button class="btn btn-light" id="installBtn" onclick="installApp()">📲 Install App</button>
+    <a class="btn btn-outline" href="/logout" title="Logout">⏻ Logout</a>
+  </div>
+</div>
+
+<div class="nav-tabs">
+  <button class="tab-btn active" data-tab="dashboard" onclick="switchTab('dashboard')">📈 Dashboard</button>
+  <button class="tab-btn" data-tab="expense" onclick="switchTab('expense')">🧾 Expense Log (Bills)</button>
+  <button class="tab-btn" data-tab="daily" onclick="switchTab('daily')">☕ Daily Kharcha</button>
+  <button class="tab-btn" data-tab="grocery" onclick="switchTab('grocery')">🛒 Grocery List</button>
+  <button class="tab-btn" data-tab="gsummary" onclick="switchTab('gsummary')">📦 Grocery Item Summary</button>
+  <button class="tab-btn" data-tab="budget" onclick="switchTab('budget')">🎯 Monthly Budget</button>
+  <button class="tab-btn" data-tab="lenden" onclick="switchTab('lenden')">🤝 Len-Den (Udhar)</button>
+  <button class="tab-btn" data-tab="dba" onclick="switchTab('dba')">🛡️ Lists & Backup/Restore</button>
+</div>
+
+<div class="container">
+
+  <!-- 1. DASHBOARD VIEW -->
+  <div id="view-dashboard" class="view active">
+    <div class="kpi-grid" id="dashKpis"></div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-hdr">
+          <h2 id="dashCatTitle">Category-wise Expense Breakdown</h2>
+          <span class="badge b-green" id="dashFilterBadge">All Months</span>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr><th>Category</th><th class="num">Total Spent (₹)</th><th class="num">% Share</th><th class="ctr">Paid Entries</th></tr>
+            </thead>
+            <tbody id="dashCatBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel">
+          <div class="panel-hdr"><h2>Category Share Visual</h2></div>
+          <div id="donutContainer" style="display:flex;align-items:center;justify-content:center;min-height:230px;"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-hdr"><h2>Expense Source Split (3 Sheets Combined)</h2></div>
+          <div class="tbl-wrap">
+            <table>
+              <thead>
+                <tr><th>Source Sheet</th><th class="num">Spent (₹)</th><th class="num">% Share</th><th class="ctr">Entries</th></tr>
+              </thead>
+              <tbody id="dashSourceBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-hdr"><h2>Monthly Spending Trend (All Months)</h2></div>
+        <div id="monthlyChartContainer" style="min-height:210px;"></div>
+        <div class="tbl-wrap" style="margin-top:10px;">
+          <table>
+            <thead>
+              <tr><th>Month</th><th class="num">Total Spend (₹)</th><th class="num">% Share</th><th class="ctr">Paid Entries</th></tr>
+            </thead>
+            <tbody id="dashMonthBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hdr">
+          <h2>Udhar / Len-Den Pending Summary</h2>
+          <button class="btn btn-udhar" onclick="switchTab('lenden')">+ Manage Udhar</button>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr><th class="udhar-th">Person</th><th class="udhar-th num">Diya (₹)</th><th class="udhar-th num">Wapas Mila</th><th class="udhar-th num">Net Balance</th><th class="udhar-th ctr">Status</th></tr>
+            </thead>
+            <tbody id="dashUdharBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. EXPENSE LOG VIEW -->
+  <div id="view-expense" class="view">
+    <div class="panel">
+      <div class="panel-hdr">
+        <h2>Expense Log — Rent, Bills, Fees, EMIs & Fixed Expenses</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input type="text" id="expSearch" placeholder="Search description..." oninput="renderExpenseLog()" style="padding:6px 10px;border:1px solid var(--border);border-radius:7px;font-size:13px;">
+          <select id="expCatFilter" onchange="renderExpenseLog()" style="padding:6px 10px;border:1px solid var(--border);border-radius:7px;font-size:13px;"></select>
+        </div>
+      </div>
+
+      <form class="form-row" onsubmit="addExpense(event)">
+        <div class="fg"><label>Date *</label><input type="date" id="expDate" required></div>
+        <div class="fg"><label>Category *</label><select id="expCat" required></select></div>
+        <div class="fg"><label>Description / Details</label><input type="text" id="expDesc" placeholder="e.g., Monthly Room Rent"></div>
+        <div class="fg"><label>Payment Mode</label><select id="expMode"></select></div>
+        <div class="fg"><label>Amount (₹) (Empty = Planned)</label><input type="number" step="0.01" id="expAmt" placeholder="e.g., 5500"></div>
+        <div class="fg"><button type="submit" class="btn btn-primary" style="height:37px;justify-content:center;">+ Add Entry</button></div>
+      </form>
+
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr><th>Date</th><th>Month</th><th>Category</th><th>Description</th><th>Mode</th><th class="num">Amount (₹)</th><th class="ctr">Actions</th></tr>
+          </thead>
+          <tbody id="expTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. DAILY KHARCHA VIEW -->
+  <div id="view-daily" class="view">
+    <div class="kpi-grid" id="dailyKpis"></div>
+    <div class="panel">
+      <div class="panel-hdr">
+        <h2>Daily Kharcha — Roz ke Non-Grocery Kharche (Chai, Auto, Press, Medicine, Baby, etc.)</h2>
+        <input type="text" id="dkSearch" placeholder="Search daily kharcha..." oninput="renderDailyKharcha()" style="padding:6px 10px;border:1px solid var(--border);border-radius:7px;font-size:13px;">
+      </div>
+
+      <form class="form-row" onsubmit="addDaily(event)">
+        <div class="fg"><label>Date *</label><input type="date" id="dkDate" required></div>
+        <div class="fg">
+          <label>Daily Expense Item (Select or Type) *</label>
+          <input type="text" id="dkItem" list="dailyItemsList" placeholder="Select or type item..." oninput="onDailyItemInput()" required>
+          <datalist id="dailyItemsList"></datalist>
+        </div>
+        <div class="fg"><label>Mapped Category *</label><select id="dkCat" required></select></div>
+        <div class="fg"><label>Shop / Notes</label><input type="text" id="dkDesc" placeholder="e.g., Office canteen"></div>
+        <div class="fg"><label>Payment Mode</label><select id="dkMode"></select></div>
+        <div class="fg"><label>Amount (₹) *</label><input type="number" step="0.01" min="0.01" id="dkAmt" placeholder="e.g., 50" required></div>
+        <div class="fg"><button type="submit" class="btn btn-daily" style="height:37px;justify-content:center;">+ Add Daily Kharcha</button></div>
+      </form>
+
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr><th class="daily-th">Date</th><th class="daily-th">Month</th><th class="daily-th">Daily Expense Item</th><th class="daily-th">Category</th><th class="daily-th">Notes</th><th class="daily-th">Mode</th><th class="daily-th num">Amount (₹)</th><th class="daily-th ctr">Actions</th></tr>
+          </thead>
+          <tbody id="dkTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. GROCERY LIST VIEW -->
+  <div id="view-grocery" class="view">
+    <div class="kpi-grid" id="grocKpis"></div>
+    <div class="panel">
+      <div class="panel-hdr">
+        <h2>Kitchen Grocery & Vegetable Purchase Log</h2>
+        <input type="text" id="grocSearch" placeholder="Search item or brand..." oninput="renderGroceryList()" style="padding:6px 10px;border:1px solid var(--border);border-radius:7px;font-size:13px;">
+      </div>
+
+      <form class="form-row" onsubmit="addGrocery(event)">
+        <div class="fg"><label>Date *</label><input type="date" id="grDate" required></div>
+        <div class="fg">
+          <label>Kitchen / Veg Item (111 Items) *</label>
+          <input type="text" id="grItem" list="kitchenItemsList" placeholder="Select or type item..." oninput="onKitchenItemInput()" required>
+          <datalist id="kitchenItemsList"></datalist>
+        </div>
+        <div class="fg"><label>Quantity *</label><input type="number" step="0.01" min="0.01" id="grQty" placeholder="e.g., 5" oninput="updateGroceryRatePreview()" required></div>
+        <div class="fg"><label>Unit</label><select id="grUnit"></select></div>
+        <div class="fg"><label>Total Price (₹) *</label><input type="number" step="0.01" min="0.01" id="grPrice" placeholder="e.g., 265" oninput="updateGroceryRatePreview()" required></div>
+        <div class="fg"><label>Rate / Unit (Auto)</label><div class="auto-pill" id="grRatePreview">₹0.00</div></div>
+        <div class="fg"><label>Category</label><select id="grCat"></select></div>
+        <div class="fg"><label>Notes / Brand</label><input type="text" id="grNotes" placeholder="e.g., Aashirvaad"></div>
+        <div class="fg"><button type="submit" class="btn btn-success" style="height:37px;justify-content:center;">+ Add Grocery</button></div>
+      </form>
+
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr><th>Date</th><th>Month</th><th>Item Name</th><th class="num">Qty</th><th class="ctr">Unit</th><th class="num">Total Price (₹)</th><th class="num">Rate/Unit</th><th>Category</th><th>Notes / Brand</th><th class="ctr">Actions</th></tr>
+          </thead>
+          <tbody id="grTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. GROCERY ITEM SUMMARY VIEW -->
+  <div id="view-gsummary" class="view">
+    <div class="kpi-grid" id="gsumKpis"></div>
+    <div class="panel">
+      <div class="panel-hdr">
+        <h2>Month-wise Kitchen Item Consumption Summary (Atta kg, Mustard Oil L, Sabzi kg, etc.)</h2>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+          <label style="font-size:13px;font-weight:600;cursor:pointer;">
+            <input type="checkbox" id="gsumOnlyActive" checked onchange="renderGrocerySummary()"> Sirf kharide gaye items dikhayein (Qty &gt; 0)
+          </label>
+          <input type="text" id="gsumSearch" placeholder="Search item..." oninput="renderGrocerySummary()" style="padding:6px 10px;border:1px solid var(--border);border-radius:7px;font-size:13px;">
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr><th>Item Name (Saman)</th><th>Category</th><th class="ctr">Unit</th><th class="num">Selected Month Qty</th><th class="num">Selected Spend (₹)</th><th class="num">Avg Rate / Unit</th><th class="num">All-Time Qty</th><th class="num">All-Time Spend (₹)</th><th class="ctr">Entries</th></tr>
+          </thead>
+          <tbody id="gsumTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. MONTHLY BUDGET VIEW -->
+  <div id="view-budget" class="view">
+    <div class="kpi-grid" id="budKpis"></div>
+    <div class="panel">
+      <div class="panel-hdr">
+        <h2 id="budTitle">Monthly Budget vs Actual Tracker</h2>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:5px;">
+            <label style="font-size:12px;font-weight:700;">Salary (₹):</label>
+            <input type="number" id="budSalaryInput" style="width:115px;padding:6px 8px;border:1px solid var(--border);border-radius:7px;font-weight:700;">
+          </div>
+          <div style="display:flex;align-items:center;gap:5px;">
+            <label style="font-size:12px;font-weight:700;">Target Limit (₹):</label>
+            <input type="number" id="budLimitInput" style="width:115px;padding:6px 8px;border:1px solid var(--border);border-radius:7px;font-weight:700;">
+          </div>
+          <button class="btn btn-primary" onclick="saveBudgetSettings()">💾 Save Budget Limits</button>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr><th>Category</th><th class="num">Budget Limit (₹)</th><th class="num">Actual Spent (₹)</th><th class="num">Remaining (₹)</th><th style="width:150px;">% Used</th><th class="ctr">Status</th></tr>
+          </thead>
+          <tbody id="budTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. LEN-DEN (UDHAR) VIEW -->
+  <div id="view-lenden" class="view">
+    <div class="kpi-grid" id="ldKpis"></div>
+    <div class="panel">
+      <div class="panel-hdr"><h2>Person-wise Udhar Net Balance Summary</h2></div>
+      <div class="tbl-wrap" style="margin-bottom:18px;">
+        <table>
+          <thead>
+            <tr><th class="udhar-th">Person Name</th><th class="udhar-th num">Total Diya (₹)</th><th class="udhar-th num">Wapas Mila (₹)</th><th class="udhar-th num">Total Liya (₹)</th><th class="udhar-th num">Wapas Diya (₹)</th><th class="udhar-th num">Net Balance (₹)</th><th class="udhar-th ctr">Status</th></tr>
+          </thead>
+          <tbody id="ldSummaryBody"></tbody>
+        </table>
+      </div>
+
+      <div class="panel-hdr"><h2>Add New Len-Den Transaction</h2></div>
+      <form class="form-row" onsubmit="addLenDen(event)">
+        <div class="fg"><label>Date *</label><input type="date" id="ldDate" required></div>
+        <div class="fg">
+          <label>Person Name *</label>
+          <input type="text" id="ldPerson" list="peopleDatalist" placeholder="e.g., Navneet, PAPA" required>
+          <datalist id="peopleDatalist"></datalist>
+        </div>
+        <div class="fg"><label>Transaction Type *</label><select id="ldType" required></select></div>
+        <div class="fg"><label>Amount (₹) *</label><input type="number" step="0.01" min="0.01" id="ldAmt" placeholder="e.g., 1000" required></div>
+        <div class="fg"><label>Payment Mode</label><select id="ldMode"></select></div>
+        <div class="fg"><label>Expected Return Date</label><input type="date" id="ldRetDate"></div>
+        <div class="fg"><label>Notes</label><input type="text" id="ldNotes" placeholder="Reason / remarks"></div>
+        <div class="fg"><button type="submit" class="btn btn-udhar" style="height:37px;justify-content:center;">+ Add Udhar</button></div>
+      </form>
+
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr><th class="udhar-th">Date</th><th class="udhar-th">Person Name</th><th class="udhar-th">Type</th><th class="udhar-th num">Amount (₹)</th><th class="udhar-th">Mode</th><th class="udhar-th">Return Date</th><th class="udhar-th">Notes</th><th class="udhar-th ctr">Actions</th></tr>
+          </thead>
+          <tbody id="ldTxBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8. LISTS & BACKUP / RESTORE (DBA) VIEW -->
+  <div id="view-dba" class="view">
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-hdr"><h2>🛡️ Database Health, Backup & Disaster Recovery</h2></div>
+        <div id="dbHealthBox" style="background:#F0F7F5;border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:14px;font-size:13px;"></div>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px;">
+          <button class="btn btn-success" onclick="triggerManualBackup()">💾 Create Manual Backup Now</button>
+          <a class="btn btn-primary" href="/api/export/json">⬇️ Download JSON Backup</a>
+          <a class="btn btn-light" href="/api/export/excel">📊 Download Full Excel (.xlsx)</a>
+        </div>
+
+        <div style="background:#FFFDF0;border:1px solid #E5D9A8;border-radius:8px;padding:12px;">
+          <strong style="font-size:13.5px;color:var(--primary);display:block;margin-bottom:6px;">🔄 Restore Data from Backup File (.json / .db / .xlsx)</strong>
+          <p style="font-size:12px;color:var(--muted);margin-bottom:8px;">Agar kabhi laptop ya software corrupt ho jaye, toh yahan se apni purani backup JSON, SQLite `.db`, ya Excel `.xlsx` file upload karke 1 click mein poora data wapas restore kar sakte hain.</p>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <input type="file" id="restoreFileInput" accept=".json,.db,.xlsx" style="font-size:12.5px;">
+            <button class="btn btn-udhar" onclick="uploadAndRestore()">Restore Selected File</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hdr"><h2>➕ Add New Items to Master Dropdowns (Lists)</h2></div>
+        <form class="form-row" onsubmit="addMasterItem(event, 'category')">
+          <div class="fg"><label>New Expense Category</label><input type="text" id="newCatName" placeholder="e.g., Car EMI / Gym" required></div>
+          <div class="fg"><label>Monthly Limit (₹)</label><input type="number" id="newCatLimit" value="0"></div>
+          <div class="fg"><button type="submit" class="btn btn-primary">+ Add Category</button></div>
+        </form>
+
+        <form class="form-row" onsubmit="addMasterItem(event, 'kitchen')">
+          <div class="fg"><label>New Kitchen / Veg Item</label><input type="text" id="newKitName" placeholder="e.g., Olive Oil / Kiwi" required></div>
+          <div class="fg"><label>Grocery Category</label><select id="newKitCat"></select></div>
+          <div class="fg"><label>Standard Unit</label><select id="newKitUnit"></select></div>
+          <div class="fg"><button type="submit" class="btn btn-success">+ Add Kitchen Item</button></div>
+        </form>
+
+        <form class="form-row" onsubmit="addMasterItem(event, 'daily')">
+          <div class="fg"><label>New Daily Kharcha Item</label><input type="text" id="newDailyName" placeholder="e.g., Car Wash / Newspaper" required></div>
+          <div class="fg"><label>Mapped Category</label><select id="newDailyCat"></select></div>
+          <div class="fg"><button type="submit" class="btn btn-daily">+ Add Daily Item</button></div>
+        </form>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-hdr">
+        <h2>📜 Automatic & Manual Backup Snapshots (1-Click Restore)</h2>
+        <span style="font-size:12px;color:var(--muted);">Har save/edit par automatic backup banta hai</span>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr><th>Backup File Name</th><th>Created At</th><th>Type</th><th class="ctr">Exp / Daily / Groc / UD</th><th class="num">Total Spend (₹)</th><th class="num">Size</th><th class="ctr">Restore</th></tr>
+          </thead>
+          <tbody id="backupsTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Universal Edit Modal -->
+<div class="modal-backdrop" id="editModal">
+  <div class="modal">
+    <h3 id="editModalTitle">Edit Record</h3>
+    <div id="editModalFields" class="modal-grid"></div>
+    <div class="modal-actions">
+      <button class="btn btn-edit" onclick="closeEditModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="submitEditModal()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let STATE = null;
+let SELECTED_MONTH = "Dec-2026";
+let EDIT_CTX = null;
+
+const INR = (n) => "₹" + Math.round(Number(n || 0)).toLocaleString("en-IN");
+const INR2 = (n) => "₹" + Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const TODAY = () => new Date().toISOString().slice(0, 10);
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 3000);
+}
+
+async function api(url, method = "GET", body = null) {
+  const opts = { method, headers: {} };
+  if (body !== null) {
+    opts.headers["Content-Type"] = "application/json";
+    opts.body = JSON.stringify(body);
+  }
+  const res = await fetch(url, opts);
+  if (res.status === 401) { window.location.href = "/login"; throw new Error("Login required"); }
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "Request failed");
+  return data;
+}
+
+async function loadInitialState() {
+  STATE = await api("/api/state");
+  const months = getAllMonths();
+  if (!months.includes(SELECTED_MONTH)) {
+    SELECTED_MONTH = months.length > 1 ? months[1] : "All";
+  }
+  initDropdowns();
+  setDefaultDates();
+  renderAll();
+}
+
+function setDefaultDates() {
+  const td = TODAY();
+  ["expDate", "dkDate", "grDate", "ldDate"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el && !el.value) el.value = td;
+  });
+}
+
+function getAllMonths() {
+  const base = ["Dec-2026","Jan-2027","Feb-2027","Mar-2027","Apr-2027","May-2027","Jun-2027","Jul-2027","Aug-2027","Sep-2027","Oct-2027","Nov-2027","Dec-2027"];
+  const set = new Set(base);
+  [...(STATE.expense_log||[]), ...(STATE.daily_kharcha||[]), ...(STATE.grocery_list||[])].forEach(r => {
+    if (r.month) set.add(r.month);
+  });
+  return ["All", ...Array.from(set)];
+}
+
+function initDropdowns() {
+  const months = getAllMonths();
+  const gm = document.getElementById("globalMonth");
+  gm.innerHTML = months.map(m => `<option value="${m}" ${m === SELECTED_MONTH ? "selected" : ""}>${m}</option>`).join("");
+
+  const cats = STATE.expense_categories.map(c => c.name);
+  const modes = STATE.payment_modes;
+
+  document.getElementById("expCat").innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join("");
+  document.getElementById("expCatFilter").innerHTML = `<option value="ALL">All Categories</option>` + cats.map(c => `<option value="${c}">${c}</option>`).join("");
+  document.getElementById("expMode").innerHTML = modes.map(m => `<option value="${m}">${m}</option>`).join("");
+
+  document.getElementById("dkCat").innerHTML = cats.map(c => `<option value="${c}" ${c==="Personal Kharcha"?"selected":""}>${c}</option>`).join("");
+  document.getElementById("dkMode").innerHTML = modes.map(m => `<option value="${m}">${m}</option>`).join("");
+  document.getElementById("dailyItemsList").innerHTML = STATE.daily_items.map(it => `<option value="${it.name}">`).join("");
+
+  document.getElementById("kitchenItemsList").innerHTML = STATE.kitchen_items.map(it => `<option value="${it.name}">`).join("");
+  document.getElementById("grUnit").innerHTML = STATE.grocery_units.map(u => `<option value="${u}">${u}</option>`).join("");
+  document.getElementById("grCat").innerHTML = STATE.grocery_categories.map(c => `<option value="${c}">${c}</option>`).join("");
+
+  document.getElementById("ldType").innerHTML = STATE.lenden_types.map(t => `<option value="${t}">${t}</option>`).join("");
+  document.getElementById("ldMode").innerHTML = modes.map(m => `<option value="${m}">${m}</option>`).join("");
+  const ppl = Array.from(new Set(STATE.len_den.map(r => r.person_name)));
+  document.getElementById("peopleDatalist").innerHTML = ppl.map(p => `<option value="${p}">`).join("");
+
+  document.getElementById("newKitCat").innerHTML = STATE.grocery_categories.map(c => `<option value="${c}">${c}</option>`).join("");
+  document.getElementById("newKitUnit").innerHTML = STATE.grocery_units.map(u => `<option value="${u}">${u}</option>`).join("");
+  document.getElementById("newDailyCat").innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join("");
+}
+
+function onGlobalMonthChange() {
+  SELECTED_MONTH = document.getElementById("globalMonth").value;
+  renderAll();
+}
+
+function switchTab(tabName) {
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+  document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + tabName));
+}
+
+function renderAll() {
+  renderDashboard();
+  renderExpenseLog();
+  renderDailyKharcha();
+  renderGroceryList();
+  renderGrocerySummary();
+  renderBudget();
+  renderLenDen();
+  renderDba();
+}
+
+function computeUdharSummary() {
+  const map = {};
+  for (const tx of STATE.len_den) {
+    const p = tx.person_name;
+    if (!map[p]) map[p] = { person: p, diya: 0, wapas_mila: 0, liya: 0, wapas_diya: 0 };
+    const a = Number(tx.amount || 0);
+    if (tx.type === "Diya (Given)") map[p].diya += a;
+    else if (tx.type === "Wapas Mila (Received Back)") map[p].wapas_mila += a;
+    else if (tx.type === "Liya (Borrowed)") map[p].liya += a;
+    else if (tx.type === "Wapas Diya (Paid Back)") map[p].wapas_diya += a;
+  }
+  const rows = Object.values(map).map(r => {
+    const net = (r.diya - r.wapas_mila) - (r.liya - r.wapas_diya);
+    const status = net > 0 ? "Lena Hai" : (net < 0 ? "Dena Hai" : "Settled");
+    return { ...r, net, status };
+  });
+  return rows;
+}
+
+function renderDashboard() {
+  const m = SELECTED_MONTH;
+  const matchM = (r) => m === "All" || r.month === m;
+
+  const allExp = STATE.expense_log.reduce((s, r) => s + Number(r.amount || 0), 0)
+               + STATE.daily_kharcha.reduce((s, r) => s + Number(r.amount || 0), 0)
+               + STATE.grocery_list.reduce((s, r) => s + Number(r.total_price || 0), 0);
+
+  const selExpLog = STATE.expense_log.filter(matchM).reduce((s, r) => s + Number(r.amount || 0), 0);
+  const selDaily  = STATE.daily_kharcha.filter(matchM).reduce((s, r) => s + Number(r.amount || 0), 0);
+  const selGroc   = STATE.grocery_list.filter(matchM).reduce((s, r) => s + Number(r.total_price || 0), 0);
+  const selTotal  = selExpLog + selDaily + selGroc;
+
+  const udharRows = computeUdharSummary();
+  const totDiya = udharRows.reduce((s, r) => s + r.diya, 0);
+  const totMila = udharRows.reduce((s, r) => s + r.wapas_mila, 0);
+  const netReceive = udharRows.filter(r => r.net > 0).reduce((s, r) => s + r.net, 0);
+  const netPay = udharRows.filter(r => r.net < 0).reduce((s, r) => s + Math.abs(r.net), 0);
+
+  document.getElementById("dashKpis").innerHTML = `
+    <div class="kpi-card"><div class="kpi-lbl">Total Expenses (All Time)</div><div class="kpi-val">${INR(allExp)}</div><div class="kpi-sub">All 3 sheets combined</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">${m === "All" ? "All Months Spend" : "Selected (" + m + ") Spend"}</div><div class="kpi-val">${INR(selTotal)}</div><div class="kpi-sub">Filtered active period</div></div>
+    <div class="kpi-card udhar"><div class="kpi-lbl">Total Given (Diya)</div><div class="kpi-val">${INR(totDiya)}</div><div class="kpi-sub">Total money lent out</div></div>
+    <div class="kpi-card udhar"><div class="kpi-lbl">Total Received (Wapas)</div><div class="kpi-val">${INR(totMila)}</div><div class="kpi-sub">Recovered so far</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">Net to Receive (Lena Hai)</div><div class="kpi-val" style="color:#146C43;">${INR(netReceive)}</div><div class="kpi-sub">Pending to collect</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">Net to Pay (Dena Hai)</div><div class="kpi-val" style="color:#B02A37;">${INR(netPay)}</div><div class="kpi-sub">Pending to pay back</div></div>
+  `;
+
+  document.getElementById("dashCatTitle").textContent = m === "All" ? "Category-wise Expense Breakdown (All Months)" : `Category-wise Expense Breakdown (${m})`;
+  document.getElementById("dashFilterBadge").textContent = m === "All" ? "All Months" : m;
+
+  const catStats = STATE.expense_categories.map(c => {
+    const cname = c.name;
+    const eRows = STATE.expense_log.filter(r => matchM(r) && r.category === cname && Number(r.amount || 0) > 0);
+    const dRows = STATE.daily_kharcha.filter(r => matchM(r) && r.category === cname && Number(r.amount || 0) > 0);
+    const gRows = cname === "Groceries & Food" ? STATE.grocery_list.filter(r => matchM(r) && Number(r.total_price || 0) > 0) : [];
+    const spent = eRows.reduce((s, r) => s + Number(r.amount), 0)
+                + dRows.reduce((s, r) => s + Number(r.amount), 0)
+                + gRows.reduce((s, r) => s + Number(r.total_price), 0);
+    const entries = eRows.length + dRows.length + gRows.length;
+    return { name: cname, spent, entries };
+  });
+
+  let catHtml = "";
+  let totCatEntries = 0;
+  for (const cs of catStats) {
+    totCatEntries += cs.entries;
+    const pct = selTotal > 0 ? ((cs.spent / selTotal) * 100).toFixed(1) + "%" : "0.0%";
+    catHtml += `<tr><td><strong>${cs.name}</strong></td><td class="num">${INR(cs.spent)}</td><td class="num">${pct}</td><td class="ctr">${cs.entries}</td></tr>`;
+  }
+  catHtml += `<tr class="tot-row"><td>Total</td><td class="num">${INR(selTotal)}</td><td class="num">${selTotal > 0 ? "100.0%" : "0.0%"}</td><td class="ctr">${totCatEntries}</td></tr>`;
+  document.getElementById("dashCatBody").innerHTML = catHtml;
+
+  renderDonutSvg(catStats.filter(x => x.spent > 0), selTotal);
+
+  const eCnt = STATE.expense_log.filter(r => matchM(r) && Number(r.amount || 0) > 0).length;
+  const dCnt = STATE.daily_kharcha.filter(r => matchM(r) && Number(r.amount || 0) > 0).length;
+  const gCnt = STATE.grocery_list.filter(r => matchM(r) && Number(r.total_price || 0) > 0).length;
+  const srcItems = [
+    { name: "Expense Log (Bills & Fixed)", val: selExpLog, cnt: eCnt },
+    { name: "Daily Kharcha (Non-Grocery)", val: selDaily, cnt: dCnt },
+    { name: "Grocery List (Kitchen & Veg)", val: selGroc, cnt: gCnt },
+  ];
+  document.getElementById("dashSourceBody").innerHTML = srcItems.map(s => `
+    <tr><td><strong>${s.name}</strong></td><td class="num">${INR(s.val)}</td><td class="num">${selTotal>0?((s.val/selTotal)*100).toFixed(1)+"%":"0.0%"}</td><td class="ctr">${s.cnt}</td></tr>
+  `).join("") + `<tr class="tot-row"><td>Total Combined</td><td class="num">${INR(selTotal)}</td><td class="num">${selTotal>0?"100.0%":"0.0%"}</td><td class="ctr">${eCnt+dCnt+gCnt}</td></tr>`;
+
+  // Monthly Trend Table + Bar Chart
+  const monthsOnly = getAllMonths().filter(x => x !== "All");
+  const mStats = monthsOnly.map(mo => {
+    const ev = STATE.expense_log.filter(r => r.month === mo);
+    const dv = STATE.daily_kharcha.filter(r => r.month === mo);
+    const gv = STATE.grocery_list.filter(r => r.month === mo);
+    const sp = ev.reduce((s,r)=>s+Number(r.amount||0),0) + dv.reduce((s,r)=>s+Number(r.amount||0),0) + gv.reduce((s,r)=>s+Number(r.total_price||0),0);
+    const cnt = ev.filter(r=>Number(r.amount||0)>0).length + dv.filter(r=>Number(r.amount||0)>0).length + gv.filter(r=>Number(r.total_price||0)>0).length;
+    return { month: mo, spent: sp, cnt };
+  });
+  document.getElementById("dashMonthBody").innerHTML = mStats.map(ms => `
+    <tr><td><strong>${ms.month}</strong></td><td class="num">${INR(ms.spent)}</td><td class="num">${allExp>0?((ms.spent/allExp)*100).toFixed(1)+"%":"0.0%"}</td><td class="ctr">${ms.cnt}</td></tr>
+  `).join("") + `<tr class="tot-row"><td>All-Time Total</td><td class="num">${INR(allExp)}</td><td class="num">${allExp>0?"100.0%":"0.0%"}</td><td class="ctr">${mStats.reduce((s,x)=>s+x.cnt,0)}</td></tr>`;
+
+  renderBarChartSvg(mStats.filter(x => x.spent > 0 || x.month === "Dec-2026" || x.month === "Jan-2027"));
+
+  // Udhar table on Dashboard
+  const uTotDiya = udharRows.reduce((s,r)=>s+r.diya,0);
+  const uTotMila = udharRows.reduce((s,r)=>s+r.wapas_mila,0);
+  const uTotNet  = udharRows.reduce((s,r)=>s+r.net,0);
+  document.getElementById("dashUdharBody").innerHTML = udharRows.map(u => {
+    const bCls = u.status === "Lena Hai" ? "b-green" : (u.status === "Dena Hai" ? "b-red" : "b-grey");
+    return `<tr><td><strong>${u.person}</strong></td><td class="num">${INR(u.diya)}</td><td class="num">${INR(u.wapas_mila)}</td><td class="num"><strong>${INR(u.net)}</strong></td><td class="ctr"><span class="badge ${bCls}">${u.status}</span></td></tr>`;
+  }).join("") + `<tr class="tot-row"><td>Total Summary</td><td class="num">${INR(uTotDiya)}</td><td class="num">${INR(uTotMila)}</td><td class="num">${INR(uTotNet)}</td><td class="ctr">${uTotNet>0?"Net Lena Hai":(uTotNet<0?"Net Dena Hai":"Settled")}</td></tr>`;
+}
+
+function renderDonutSvg(items, total) {
+  const box = document.getElementById("donutContainer");
+  if (!items.length || total <= 0) {
+    box.innerHTML = `<p style="color:var(--muted);font-size:13px;">Is mahine abhi koi paid expense nahi hai.</p>`;
+    return;
+  }
+  const palette = ["#1B4D46","#2D5A7B","#D97706","#0D9488","#6366F1","#DC2626","#059669","#7C3AED","#DB2777","#4B5563"];
+  const r = 70, cx = 95, cy = 95, circ = 2 * Math.PI * r;
+  let offset = 0;
+  let circles = "";
+  let legend = "";
+  items.sort((a,b) => b.spent - a.spent).forEach((it, idx) => {
+    const col = palette[idx % palette.length];
+    const frac = it.spent / total;
+    const dash = frac * circ;
+    circles += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${col}" stroke-width="26" stroke-dasharray="${dash} ${circ - dash}" stroke-dashoffset="${-offset}" transform="rotate(-90 ${cx} ${cy})" />`;
+    offset += dash;
+    if (idx < 7) {
+      legend += `<div style="display:flex;align-items:center;gap:6px;font-size:12px;margin-bottom:4px;"><span style="width:10px;height:10px;border-radius:2px;background:${col};display:inline-block;"></span><span>${it.name}: <strong>${(frac*100).toFixed(0)}%</strong></span></div>`;
+    }
+  });
+  box.innerHTML = `
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:16px;justify-content:center;">
+      <svg width="190" height="190" viewBox="0 0 190 190">
+        ${circles}
+        <text x="${cx}" y="${cy-4}" text-anchor="middle" font-size="11" fill="#58706B" font-weight="600">Total</text>
+        <text x="${cx}" y="${cy+14}" text-anchor="middle" font-size="13" fill="#1B4D46" font-weight="800">${INR(total)}</text>
+      </svg>
+      <div>${legend}</div>
+    </div>
+  `;
+}
+
+function renderBarChartSvg(mStats) {
+  const box = document.getElementById("monthlyChartContainer");
+  const maxVal = Math.max(1000, ...mStats.map(m => m.spent));
+  const bars = mStats.slice(0, 8).map(m => {
+    const h = Math.round((m.spent / maxVal) * 120);
+    return `
+      <div style="display:flex;flex-direction:column;align-items:center;flex:1;min-width:56px;">
+        <div style="font-size:11px;font-weight:700;color:var(--primary);margin-bottom:4px;">${INR(m.spent)}</div>
+        <div style="width:32px;height:125px;background:#E8F0ED;border-radius:6px;display:flex;align-items:flex-end;overflow:hidden;">
+          <div style="width:100%;height:${h}px;background:var(--primary);border-radius:6px 6px 0 0;"></div>
+        </div>
+        <div style="font-size:11px;font-weight:600;color:var(--muted);margin-top:5px;">${m.month}</div>
+      </div>
+    `;
+  }).join("");
+  box.innerHTML = `<div style="display:flex;gap:10px;align-items:flex-end;padding:8px 4px;overflow-x:auto;">${bars}</div>`;
+}
+
+// 2. EXPENSE LOG
+function renderExpenseLog() {
+  const q = (document.getElementById("expSearch").value || "").toLowerCase();
+  const cf = document.getElementById("expCatFilter").value || "ALL";
+  const rows = STATE.expense_log.filter(r => {
+    if (SELECTED_MONTH !== "All" && r.month !== SELECTED_MONTH) return false;
+    if (cf !== "ALL" && r.category !== cf) return false;
+    if (q && !(r.description||"").toLowerCase().includes(q) && !(r.category||"").toLowerCase().includes(q)) return false;
+    return true;
+  });
+  let tot = 0;
+  const html = rows.map(r => {
+    const amt = r.amount;
+    if (amt !== null && amt !== undefined) tot += Number(amt);
+    const amtCell = (amt === null || amt === undefined)
+      ? `<span class="badge b-amber">Pending / Unpaid</span>`
+      : `<strong>${INR(amt)}</strong>`;
+    return `
+      <tr>
+        <td>${r.date}</td>
+        <td><span class="badge b-grey">${r.month}</span></td>
+        <td><strong>${r.category}</strong></td>
+        <td>${r.description || "-"}</td>
+        <td>${r.payment_mode}</td>
+        <td class="num">${amtCell}</td>
+        <td class="ctr" style="white-space:nowrap;">
+          <button class="btn btn-edit" onclick="openEditModal('expense', ${r.id})">Edit</button>
+          <button class="btn btn-danger" onclick="deleteRow('expense', ${r.id})">Del</button>
+        </td>
+      </tr>
+    `;
+  }).join("");
+  document.getElementById("expTableBody").innerHTML = html + `<tr class="tot-row"><td colspan="5">Filtered Total (${rows.length} rows)</td><td class="num">${INR(tot)}</td><td></td></tr>`;
+}
+
+async function addExpense(e) {
+  e.preventDefault();
+  const payload = {
+    date: document.getElementById("expDate").value,
+    category: document.getElementById("expCat").value,
+    description: document.getElementById("expDesc").value,
+    payment_mode: document.getElementById("expMode").value,
+    amount: document.getElementById("expAmt").value,
+  };
+  const res = await api("/api/expense", "POST", payload);
+  STATE = res.state;
+  document.getElementById("expDesc").value = "";
+  document.getElementById("expAmt").value = "";
+  renderAll();
+  showToast("✅ Expense entry saved & backed up!");
+}
+
+// 3. DAILY KHARCHA
+function onDailyItemInput() {
+  const val = document.getElementById("dkItem").value.trim().toLowerCase();
+  const found = STATE.daily_items.find(it => it.name.toLowerCase() === val);
+  if (found) {
+    document.getElementById("dkCat").value = found.category;
+  }
+}
+
+function renderDailyKharcha() {
+  const q = (document.getElementById("dkSearch").value || "").toLowerCase();
+  const allSum = STATE.daily_kharcha.reduce((s, r) => s + Number(r.amount || 0), 0);
+  const rows = STATE.daily_kharcha.filter(r => {
+    if (SELECTED_MONTH !== "All" && r.month !== SELECTED_MONTH) return false;
+    if (q && !(r.item_name||"").toLowerCase().includes(q) && !(r.description||"").toLowerCase().includes(q) && !(r.category||"").toLowerCase().includes(q)) return false;
+    return true;
+  });
+  const selSum = rows.reduce((s, r) => s + Number(r.amount || 0), 0);
+  document.getElementById("dailyKpis").innerHTML = `
+    <div class="kpi-card daily"><div class="kpi-lbl">Daily Kharcha (All Time)</div><div class="kpi-val">${INR(allSum)}</div><div class="kpi-sub">Non-grocery daily spends</div></div>
+    <div class="kpi-card daily"><div class="kpi-lbl">Selected (${SELECTED_MONTH})</div><div class="kpi-val">${INR(selSum)}</div><div class="kpi-sub">${rows.length} entries</div></div>
+    <div class="kpi-card daily"><div class="kpi-lbl">Avg Per Entry</div><div class="kpi-val">${INR(rows.length ? selSum / rows.length : 0)}</div><div class="kpi-sub">Ticket size</div></div>
+  `;
+  const html = rows.map(r => `
+    <tr>
+      <td>${r.date}</td>
+      <td><span class="badge b-grey">${r.month}</span></td>
+      <td><strong>${r.item_name}</strong></td>
+      <td><span class="badge b-green">${r.category}</span></td>
+      <td>${r.description || "-"}</td>
+      <td>${r.payment_mode}</td>
+      <td class="num"><strong>${INR(r.amount)}</strong></td>
+      <td class="ctr" style="white-space:nowrap;">
+        <button class="btn btn-edit" onclick="openEditModal('daily', ${r.id})">Edit</button>
+        <button class="btn btn-danger" onclick="deleteRow('daily', ${r.id})">Del</button>
+      </td>
+    </tr>
+  `).join("");
+  document.getElementById("dkTableBody").innerHTML = html + `<tr class="tot-row"><td colspan="6">Total Daily Kharcha (${rows.length} entries)</td><td class="num">${INR(selSum)}</td><td></td></tr>`;
+}
+
+async function addDaily(e) {
+  e.preventDefault();
+  const payload = {
+    date: document.getElementById("dkDate").value,
+    item_name: document.getElementById("dkItem").value.trim(),
+    category: document.getElementById("dkCat").value,
+    description: document.getElementById("dkDesc").value,
+    payment_mode: document.getElementById("dkMode").value,
+    amount: document.getElementById("dkAmt").value,
+  };
+  const res = await api("/api/daily", "POST", payload);
+  STATE = res.state;
+  document.getElementById("dkItem").value = "";
+  document.getElementById("dkDesc").value = "";
+  document.getElementById("dkAmt").value = "";
+  renderAll();
+  showToast("✅ Daily Kharcha added & synced to Dashboard!");
+}
+
+// 4. GROCERY LIST
+function onKitchenItemInput() {
+  const val = document.getElementById("grItem").value.trim().toLowerCase();
+  const found = STATE.kitchen_items.find(it => it.name.toLowerCase() === val);
+  if (found) {
+    document.getElementById("grUnit").value = found.unit;
+    document.getElementById("grCat").value = found.category;
+  }
+}
+
+function updateGroceryRatePreview() {
+  const q = Number(document.getElementById("grQty").value || 0);
+  const p = Number(document.getElementById("grPrice").value || 0);
+  document.getElementById("grRatePreview").textContent = q > 0 ? INR2(p / q) : "₹0.00";
+}
+
+function renderGroceryList() {
+  const q = (document.getElementById("grocSearch").value || "").toLowerCase();
+  const allG = STATE.grocery_list.reduce((s, r) => s + Number(r.total_price || 0), 0);
+  const rows = STATE.grocery_list.filter(r => {
+    if (SELECTED_MONTH !== "All" && r.month !== SELECTED_MONTH) return false;
+    if (q && !(r.item_name||"").toLowerCase().includes(q) && !(r.notes||"").toLowerCase().includes(q) && !(r.category||"").toLowerCase().includes(q)) return false;
+    return true;
+  });
+  const selG = rows.reduce((s, r) => s + Number(r.total_price || 0), 0);
+  const grocBud = (STATE.expense_categories.find(c => c.name === "Groceries & Food") || {}).budget_limit || 5600;
+  const rem = grocBud - selG;
+
+  document.getElementById("grocKpis").innerHTML = `
+    <div class="kpi-card"><div class="kpi-lbl">Total Grocery (All Time)</div><div class="kpi-val">${INR(allG)}</div><div class="kpi-sub">All recorded items</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">Selected (${SELECTED_MONTH}) Spend</div><div class="kpi-val">${INR(selG)}</div><div class="kpi-sub">${rows.length} items bought</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">Monthly Grocery Budget</div><div class="kpi-val">${INR(grocBud)}</div><div class="kpi-sub">Target limit</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">Remaining Grocery Budget</div><div class="kpi-val" style="color:${rem>=0?'#146C43':'#B02A37'};">${INR(rem)}</div><div class="kpi-sub">${rem>=0?'Under budget':'Over limit'}</div></div>
+  `;
+
+  const html = rows.map(r => `
+    <tr>
+      <td>${r.date}</td>
+      <td><span class="badge b-grey">${r.month}</span></td>
+      <td><strong>${r.item_name}</strong></td>
+      <td class="num">${r.quantity}</td>
+      <td class="ctr">${r.unit}</td>
+      <td class="num"><strong>${INR(r.total_price)}</strong></td>
+      <td class="num">${INR2(r.rate_per_unit)}</td>
+      <td>${r.category}</td>
+      <td>${r.notes || "-"}</td>
+      <td class="ctr" style="white-space:nowrap;">
+        <button class="btn btn-edit" onclick="openEditModal('grocery', ${r.id})">Edit</button>
+        <button class="btn btn-danger" onclick="deleteRow('grocery', ${r.id})">Del</button>
+      </td>
+    </tr>
+  `).join("");
+  document.getElementById("grTableBody").innerHTML = html + `<tr class="tot-row"><td colspan="5">Total Grocery (${rows.length} items)</td><td class="num">${INR(selG)}</td><td colspan="4"></td></tr>`;
+}
+
+async function addGrocery(e) {
+  e.preventDefault();
+  const payload = {
+    date: document.getElementById("grDate").value,
+    item_name: document.getElementById("grItem").value.trim(),
+    quantity: document.getElementById("grQty").value,
+    unit: document.getElementById("grUnit").value,
+    total_price: document.getElementById("grPrice").value,
+    category: document.getElementById("grCat").value,
+    notes: document.getElementById("grNotes").value,
+  };
+  const res = await api("/api/grocery", "POST", payload);
+  STATE = res.state;
+  document.getElementById("grItem").value = "";
+  document.getElementById("grQty").value = "";
+  document.getElementById("grPrice").value = "";
+  document.getElementById("grNotes").value = "";
+  document.getElementById("grRatePreview").textContent = "₹0.00";
+  renderAll();
+  showToast("✅ Grocery item saved & synced!");
+}
+
+// 5. GROCERY ITEM SUMMARY
+function renderGrocerySummary() {
+  const onlyAct = document.getElementById("gsumOnlyActive").checked;
+  const q = (document.getElementById("gsumSearch").value || "").toLowerCase();
+  const m = SELECTED_MONTH;
+
+  const summary = STATE.kitchen_items.map(kit => {
+    const allRows = STATE.grocery_list.filter(r => r.item_name.toLowerCase() === kit.name.toLowerCase());
+    const selRows = m === "All" ? allRows : allRows.filter(r => r.month === m);
+    const selQty = selRows.reduce((s, r) => s + Number(r.quantity || 0), 0);
+    const selVal = selRows.reduce((s, r) => s + Number(r.total_price || 0), 0);
+    const allQty = allRows.reduce((s, r) => s + Number(r.quantity || 0), 0);
+    const allVal = allRows.reduce((s, r) => s + Number(r.total_price || 0), 0);
+    return {
+      name: kit.name, category: kit.category, unit: kit.unit,
+      selQty, selVal, avgRate: selQty > 0 ? selVal / selQty : 0,
+      allQty, allVal, entries: selRows.length
+    };
+  });
+
+  const activeItems = summary.filter(s => s.selQty > 0);
+  const totSelVal = summary.reduce((s, x) => s + x.selVal, 0);
+  const totAllVal = summary.reduce((s, x) => s + x.allVal, 0);
+
+  document.getElementById("gsumKpis").innerHTML = `
+    <div class="kpi-card"><div class="kpi-lbl">Selected (${m}) Spend</div><div class="kpi-val">${INR(totSelVal)}</div><div class="kpi-sub">Itemized total</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">Unique Items Bought</div><div class="kpi-val">${activeItems.length}</div><div class="kpi-sub">Out of ${STATE.kitchen_items.length} items</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">All-Time Grocery Spend</div><div class="kpi-val">${INR(totAllVal)}</div><div class="kpi-sub">Cumulative total</div></div>
+  `;
+
+  const filtered = summary.filter(s => {
+    if (onlyAct && s.selQty <= 0) return false;
+    if (q && !s.name.toLowerCase().includes(q) && !s.category.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  document.getElementById("gsumTableBody").innerHTML = filtered.map(s => `
+    <tr>
+      <td><strong>${s.name}</strong></td>
+      <td>${s.category}</td>
+      <td class="ctr"><span class="badge b-grey">${s.unit}</span></td>
+      <td class="num"><strong>${Number(s.selQty.toFixed(2))}</strong></td>
+      <td class="num"><strong>${INR(s.selVal)}</strong></td>
+      <td class="num">${INR2(s.avgRate)}</td>
+      <td class="num">${Number(s.allQty.toFixed(2))}</td>
+      <td class="num">${INR(s.allVal)}</td>
+      <td class="ctr">${s.entries}</td>
+    </tr>
+  `).join("") + `<tr class="tot-row"><td colspan="4">Grand Total (${filtered.length} items)</td><td class="num">${INR(totSelVal)}</td><td></td><td></td><td class="num">${INR(totAllVal)}</td><td class="ctr">${filtered.reduce((a,b)=>a+b.entries,0)}</td></tr>`;
+}
+
+// 6. MONTHLY BUDGET
+function renderBudget() {
+  const m = SELECTED_MONTH === "All" ? "Dec-2026" : SELECTED_MONTH;
+  document.getElementById("budTitle").textContent = `${m} — Actual Expense & Budget Tracker`;
+  const sal = Number(STATE.settings.monthly_salary || 40000);
+  const targetLim = Number(STATE.settings.monthly_budget_limit || 25000);
+  document.getElementById("budSalaryInput").value = sal;
+  document.getElementById("budLimitInput").value = targetLim;
+
+  const rows = STATE.expense_categories.map(c => {
+    const spent = STATE.expense_log.filter(r => r.month === m && r.category === c.name).reduce((s,r)=>s+Number(r.amount||0),0)
+                + STATE.daily_kharcha.filter(r => r.month === m && r.category === c.name).reduce((s,r)=>s+Number(r.amount||0),0)
+                + (c.name === "Groceries & Food" ? STATE.grocery_list.filter(r => r.month === m).reduce((s,r)=>s+Number(r.total_price||0),0) : 0);
+    const lim = Number(c.budget_limit || 0);
+    const rem = lim - spent;
+    const pct = lim > 0 ? (spent / lim) * 100 : (spent > 0 ? 100 : 0);
+    const status = spent === 0 ? "Not Spent" : (spent <= lim ? "Within Limit" : "Over Limit");
+    return { id: c.id, name: c.name, lim, spent, rem, pct, status };
+  });
+
+  const totCatLim = rows.reduce((s,r)=>s+r.lim,0);
+  const totSpent = rows.reduce((s,r)=>s+r.spent,0);
+  const remTarget = targetLim - totSpent;
+  const projSav = sal - totSpent;
+
+  document.getElementById("budKpis").innerHTML = `
+    <div class="kpi-card"><div class="kpi-lbl">Monthly Salary</div><div class="kpi-val">${INR(sal)}</div><div class="kpi-sub">Fixed income</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">Target Budget Limit</div><div class="kpi-val">${INR(targetLim)}</div><div class="kpi-sub">Cat sum: ${INR(totCatLim)}</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">Actual Spent (${m})</div><div class="kpi-val">${INR(totSpent)}</div><div class="kpi-sub">All 3 sheets combined</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">Remaining Budget</div><div class="kpi-val" style="color:${remTarget>=0?'#146C43':'#B02A37'};">${INR(remTarget)}</div><div class="kpi-sub">Limit - Actual</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">Projected Savings</div><div class="kpi-val">${INR(projSav)}</div><div class="kpi-sub">Salary - Actual</div></div>
+  `;
+
+  document.getElementById("budTableBody").innerHTML = rows.map(r => {
+    const bCls = r.status === "Within Limit" ? "b-green" : (r.status === "Over Limit" ? "b-red" : "b-grey");
+    const fillW = Math.min(100, Math.round(r.pct));
+    return `
+      <tr>
+        <td><strong>${r.name}</strong></td>
+        <td class="num"><input type="number" class="cat-lim-inp" data-id="${r.id}" value="${r.lim}" style="width:105px;text-align:right;padding:5px 8px;border:1px solid #C4D6D0;border-radius:6px;background:#FFFDF0;font-weight:700;"></td>
+        <td class="num"><strong>${INR(r.spent)}</strong></td>
+        <td class="num" style="color:${r.rem<0?'#B02A37':'inherit'};font-weight:700;">${INR(r.rem)}</td>
+        <td>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <div class="prog-bg"><div class="prog-fill ${r.spent>r.lim && r.spent>0?'over':''}" style="width:${fillW}%"></div></div>
+            <span style="font-size:11px;font-weight:700;min-width:38px;">${Math.round(r.pct)}%</span>
+          </div>
+        </td>
+        <td class="ctr"><span class="badge ${bCls}">${r.status}</span></td>
+      </tr>
+    `;
+  }).join("") + `<tr class="tot-row"><td>Total Category Budget</td><td class="num">${INR(totCatLim)}</td><td class="num">${INR(totSpent)}</td><td class="num">${INR(totCatLim - totSpent)}</td><td></td><td class="ctr">${totSpent<=totCatLim?"Within Limit":"Over Limit"}</td></tr>`;
+}
+
+async function saveBudgetSettings() {
+  const limits = Array.from(document.querySelectorAll(".cat-lim-inp")).map(inp => ({
+    id: Number(inp.dataset.id),
+    budget_limit: Number(inp.value || 0)
+  }));
+  const res = await api("/api/budget", "POST", {
+    monthly_salary: Number(document.getElementById("budSalaryInput").value || 0),
+    monthly_budget_limit: Number(document.getElementById("budLimitInput").value || 0),
+    category_limits: limits
+  });
+  STATE = res.state;
+  renderAll();
+  showToast("✅ Budget limits & salary saved!");
+}
+
+// 7. LEN-DEN
+function renderLenDen() {
+  const sumRows = computeUdharSummary();
+  const totDiya = sumRows.reduce((s,r)=>s+r.diya,0);
+  const totMila = sumRows.reduce((s,r)=>s+r.wapas_mila,0);
+  const totLiya = sumRows.reduce((s,r)=>s+r.liya,0);
+  const totWDiya = sumRows.reduce((s,r)=>s+r.wapas_diya,0);
+  const netRecv = sumRows.filter(r=>r.net>0).reduce((s,r)=>s+r.net,0);
+  const netPay = sumRows.filter(r=>r.net<0).reduce((s,r)=>s+Math.abs(r.net),0);
+
+  document.getElementById("ldKpis").innerHTML = `
+    <div class="kpi-card udhar"><div class="kpi-lbl">Total Given (Diya)</div><div class="kpi-val">${INR(totDiya)}</div></div>
+    <div class="kpi-card udhar"><div class="kpi-lbl">Wapas Mila</div><div class="kpi-val">${INR(totMila)}</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">Net Lena Hai</div><div class="kpi-val" style="color:#146C43;">${INR(netRecv)}</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">Net Dena Hai</div><div class="kpi-val" style="color:#B02A37;">${INR(netPay)}</div></div>
+  `;
+
+  document.getElementById("ldSummaryBody").innerHTML = sumRows.map(r => {
+    const bCls = r.status === "Lena Hai" ? "b-green" : (r.status === "Dena Hai" ? "b-red" : "b-grey");
+    return `<tr><td><strong>${r.person}</strong></td><td class="num">${INR(r.diya)}</td><td class="num">${INR(r.wapas_mila)}</td><td class="num">${INR(r.liya)}</td><td class="num">${INR(r.wapas_diya)}</td><td class="num"><strong>${INR(r.net)}</strong></td><td class="ctr"><span class="badge ${bCls}">${r.status}</span></td></tr>`;
+  }).join("") + `<tr class="tot-row"><td>Total Summary</td><td class="num">${INR(totDiya)}</td><td class="num">${INR(totMila)}</td><td class="num">${INR(totLiya)}</td><td class="num">${INR(totWDiya)}</td><td class="num">${INR(netRecv - netPay)}</td><td class="ctr">${netRecv-netPay>=0?"Net Lena Hai":"Net Dena Hai"}</td></tr>`;
+
+  document.getElementById("ldTxBody").innerHTML = STATE.len_den.map(r => `
+    <tr>
+      <td>${r.date}</td>
+      <td><strong>${r.person_name}</strong></td>
+      <td>${r.type}</td>
+      <td class="num"><strong>${INR(r.amount)}</strong></td>
+      <td>${r.payment_mode}</td>
+      <td>${r.expected_return_date || "-"}</td>
+      <td>${r.notes || "-"}</td>
+      <td class="ctr" style="white-space:nowrap;">
+        <button class="btn btn-edit" onclick="openEditModal('lenden', ${r.id})">Edit</button>
+        <button class="btn btn-danger" onclick="deleteRow('lenden', ${r.id})">Del</button>
+      </td>
+    </tr>
+  `).join("");
+}
+
+async function addLenDen(e) {
+  e.preventDefault();
+  const payload = {
+    date: document.getElementById("ldDate").value,
+    person_name: document.getElementById("ldPerson").value.trim(),
+    type: document.getElementById("ldType").value,
+    amount: document.getElementById("ldAmt").value,
+    payment_mode: document.getElementById("ldMode").value,
+    expected_return_date: document.getElementById("ldRetDate").value,
+    notes: document.getElementById("ldNotes").value,
+  };
+  const res = await api("/api/lenden", "POST", payload);
+  STATE = res.state;
+  initDropdowns();
+  document.getElementById("ldPerson").value = "";
+  document.getElementById("ldAmt").value = "";
+  document.getElementById("ldNotes").value = "";
+  renderAll();
+  showToast("✅ Len-Den transaction saved!");
+}
+
+// 8. DBA & LISTS
+function renderDba() {
+  const st = STATE.db_status;
+  document.getElementById("dbHealthBox").innerHTML = `
+    <div><strong>Database Integrity:</strong> <span class="badge ${st.ok?'b-green':'b-red'}">${st.message}</span></div>
+    <div style="margin-top:6px;"><strong>Primary DB File:</strong> <code>${st.db_path}</code></div>
+    <div style="margin-top:4px;"><strong>External Safe Backup Folder:</strong> <code>${st.safe_backup_dir}</code></div>
+  `;
+  document.getElementById("backupsTableBody").innerHTML = (STATE.backups || []).map(b => `
+    <tr>
+      <td><strong>${b.filename}</strong></td>
+      <td>${b.created_at}</td>
+      <td><span class="badge ${b.mode==='manual'?'b-green':'b-grey'}">${b.mode}</span></td>
+      <td class="ctr">${b.total_expense_records} / ${b.total_daily_records} / ${b.total_grocery_records} / ${b.total_lenden_records}</td>
+      <td class="num"><strong>${INR(b.grand_total_spend)}</strong></td>
+      <td class="num">${b.size_kb} KB</td>
+      <td class="ctr"><button class="btn btn-udhar" style="padding:4px 10px;font-size:11.5px;" onclick="restoreBackup('${b.filename}')">Restore</button></td>
+    </tr>
+  `).join("");
+}
+
+async function addMasterItem(e, kind) {
+  e.preventDefault();
+  let body = { kind };
+  if (kind === "category") {
+    body.name = document.getElementById("newCatName").value;
+    body.budget_limit = document.getElementById("newCatLimit").value;
+    document.getElementById("newCatName").value = "";
+  } else if (kind === "kitchen") {
+    body.name = document.getElementById("newKitName").value;
+    body.category = document.getElementById("newKitCat").value;
+    body.unit = document.getElementById("newKitUnit").value;
+    document.getElementById("newKitName").value = "";
+  } else if (kind === "daily") {
+    body.name = document.getElementById("newDailyName").value;
+    body.category = document.getElementById("newDailyCat").value;
+    document.getElementById("newDailyName").value = "";
+  }
+  const res = await api("/api/lists", "POST", body);
+  STATE = res.state;
+  initDropdowns();
+  renderAll();
+  showToast("✅ Added to master dropdown list!");
+}
+
+async function triggerManualBackup() {
+  const res = await api("/api/backup", "POST", {});
+  STATE = res.state;
+  renderDba();
+  showToast("💾 Manual backup saved: " + res.backup.filename);
+}
+
+async function restoreBackup(filename) {
+  if (!confirm(`Restore data from "${filename}"?\n(Current data ka ek automatic pre-restore backup pehle save ho jayega.)`)) return;
+  const res = await api("/api/restore", "POST", { filename });
+  STATE = res.state;
+  initDropdowns();
+  renderAll();
+  showToast("✅ Data restored successfully from " + filename);
+}
+
+async function uploadAndRestore() {
+  const inp = document.getElementById("restoreFileInput");
+  if (!inp.files || !inp.files.length) {
+    alert("Pehle .json, .db, ya .xlsx backup file select karein.");
+    return;
+  }
+  const file = inp.files[0];
+  if (!confirm(`Upload aur restore karein "${file.name}" se?`)) return;
+  const reader = new FileReader();
+  reader.onload = async () => {
+    const b64 = reader.result.split(",")[1];
+    try {
+      const res = await api("/api/restore", "POST", { file_b64: b64, upload_name: file.name });
+      STATE = res.state;
+      initDropdowns();
+      renderAll();
+      inp.value = "";
+      showToast("✅ Restored data from " + file.name);
+    } catch (err) {
+      alert("Restore failed: " + err.message);
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+// Universal Edit & Delete
+async function deleteRow(kind, id) {
+  if (!confirm("Delete this entry?")) return;
+  const res = await api(`/api/${kind}/${id}`, "DELETE");
+  STATE = res.state;
+  renderAll();
+  showToast("🗑️ Entry deleted (auto-backup updated)");
+}
+
+function openEditModal(kind, id) {
+  EDIT_CTX = { kind, id };
+  const cats = STATE.expense_categories.map(c => `<option value="${c.name}">${c.name}</option>`).join("");
+  const modes = STATE.payment_modes.map(m => `<option value="${m}">${m}</option>`).join("");
+  const box = document.getElementById("editModalFields");
+
+  if (kind === "expense") {
+    const r = STATE.expense_log.find(x => x.id === id);
+    document.getElementById("editModalTitle").textContent = "Edit Expense Log Entry";
+    box.innerHTML = `
+      <div class="fg"><label>Date</label><input type="date" id="edDate" value="${r.date}"></div>
+      <div class="fg"><label>Category</label><select id="edCat">${cats}</select></div>
+      <div class="fg"><label>Description</label><input type="text" id="edDesc" value="${r.description||""}"></div>
+      <div class="fg"><label>Payment Mode</label><select id="edMode">${modes}</select></div>
+      <div class="fg"><label>Amount (₹)</label><input type="number" step="0.01" id="edAmt" value="${r.amount ?? ""}"></div>
+    `;
+    document.getElementById("edCat").value = r.category;
+    document.getElementById("edMode").value = r.payment_mode;
+  } else if (kind === "daily") {
+    const r = STATE.daily_kharcha.find(x => x.id === id);
+    document.getElementById("editModalTitle").textContent = "Edit Daily Kharcha";
+    box.innerHTML = `
+      <div class="fg"><label>Date</label><input type="date" id="edDate" value="${r.date}"></div>
+      <div class="fg"><label>Item Name</label><input type="text" id="edItem" value="${r.item_name}"></div>
+      <div class="fg"><label>Category</label><select id="edCat">${cats}</select></div>
+      <div class="fg"><label>Notes</label><input type="text" id="edDesc" value="${r.description||""}"></div>
+      <div class="fg"><label>Payment Mode</label><select id="edMode">${modes}</select></div>
+      <div class="fg"><label>Amount (₹)</label><input type="number" step="0.01" id="edAmt" value="${r.amount}"></div>
+    `;
+    document.getElementById("edCat").value = r.category;
+    document.getElementById("edMode").value = r.payment_mode;
+  } else if (kind === "grocery") {
+    const r = STATE.grocery_list.find(x => x.id === id);
+    const units = STATE.grocery_units.map(u => `<option value="${u}">${u}</option>`).join("");
+    const gcats = STATE.grocery_categories.map(c => `<option value="${c}">${c}</option>`).join("");
+    document.getElementById("editModalTitle").textContent = "Edit Grocery Purchase";
+    box.innerHTML = `
+      <div class="fg"><label>Date</label><input type="date" id="edDate" value="${r.date}"></div>
+      <div class="fg"><label>Item Name</label><input type="text" id="edItem" value="${r.item_name}"></div>
+      <div class="fg"><label>Quantity</label><input type="number" step="0.01" id="edQty" value="${r.quantity}"></div>
+      <div class="fg"><label>Unit</label><select id="edUnit">${units}</select></div>
+      <div class="fg"><label>Total Price (₹)</label><input type="number" step="0.01" id="edPrice" value="${r.total_price}"></div>
+      <div class="fg"><label>Category</label><select id="edCat">${gcats}</select></div>
+      <div class="fg"><label>Notes / Brand</label><input type="text" id="edNotes" value="${r.notes||""}"></div>
+    `;
+    document.getElementById("edUnit").value = r.unit;
+    document.getElementById("edCat").value = r.category;
+  } else if (kind === "lenden") {
+    const r = STATE.len_den.find(x => x.id === id);
+    const types = STATE.lenden_types.map(t => `<option value="${t}">${t}</option>`).join("");
+    document.getElementById("editModalTitle").textContent = "Edit Len-Den Transaction";
+    box.innerHTML = `
+      <div class="fg"><label>Date</label><input type="date" id="edDate" value="${r.date}"></div>
+      <div class="fg"><label>Person Name</label><input type="text" id="edPerson" value="${r.person_name}"></div>
+      <div class="fg"><label>Type</label><select id="edType">${types}</select></div>
+      <div class="fg"><label>Amount (₹)</label><input type="number" step="0.01" id="edAmt" value="${r.amount}"></div>
+      <div class="fg"><label>Payment Mode</label><select id="edMode">${modes}</select></div>
+      <div class="fg"><label>Expected Return Date</label><input type="date" id="edRet" value="${r.expected_return_date||""}"></div>
+      <div class="fg"><label>Notes</label><input type="text" id="edNotes" value="${r.notes||""}"></div>
+    `;
+    document.getElementById("edType").value = r.type;
+    document.getElementById("edMode").value = r.payment_mode;
+  }
+
+  document.getElementById("editModal").classList.add("open");
+}
+
+function closeEditModal() {
+  document.getElementById("editModal").classList.remove("open");
+  EDIT_CTX = null;
+}
+
+async function submitEditModal() {
+  if (!EDIT_CTX) return;
+  const { kind, id } = EDIT_CTX;
+  let body = {};
+  if (kind === "expense") {
+    body = {
+      date: document.getElementById("edDate").value,
+      category: document.getElementById("edCat").value,
+      description: document.getElementById("edDesc").value,
+      payment_mode: document.getElementById("edMode").value,
+      amount: document.getElementById("edAmt").value,
+    };
+  } else if (kind === "daily") {
+    body = {
+      date: document.getElementById("edDate").value,
+      item_name: document.getElementById("edItem").value,
+      category: document.getElementById("edCat").value,
+      description: document.getElementById("edDesc").value,
+      payment_mode: document.getElementById("edMode").value,
+      amount: document.getElementById("edAmt").value,
+    };
+  } else if (kind === "grocery") {
+    body = {
+      date: document.getElementById("edDate").value,
+      item_name: document.getElementById("edItem").value,
+      quantity: document.getElementById("edQty").value,
+      unit: document.getElementById("edUnit").value,
+      total_price: document.getElementById("edPrice").value,
+      category: document.getElementById("edCat").value,
+      notes: document.getElementById("edNotes").value,
+    };
+  } else if (kind === "lenden") {
+    body = {
+      date: document.getElementById("edDate").value,
+      person_name: document.getElementById("edPerson").value,
+      type: document.getElementById("edType").value,
+      amount: document.getElementById("edAmt").value,
+      payment_mode: document.getElementById("edMode").value,
+      expected_return_date: document.getElementById("edRet").value,
+      notes: document.getElementById("edNotes").value,
+    };
+  }
+  const res = await api(`/api/${kind}/${id}`, "PUT", body);
+  STATE = res.state;
+  closeEditModal();
+  renderAll();
+  showToast("✅ Updated & auto-backed up!");
+}
+
+async function shutdownServer() {
+  if (!confirm("Local software server band karein?")) return;
+  try { await api("/api/shutdown", "POST", {}); } catch (e) {}
+  document.body.innerHTML = `<div style="padding:60px;text-align:center;font-family:sans-serif;"><h2>Server Band Ho Gaya Hai</h2><p style="margin-top:8px;color:#555;">Dobara chalane ke liye <strong>Start_Kharcha_Software.bat</strong> par double-click karein.</p></div>`;
+}
+
+loadInitialState();
+
+// ---- PWA: offline shell + install button ----
+let DEFERRED_INSTALL = null;
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+}
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  DEFERRED_INSTALL = e;
+  document.getElementById("installBtn").style.display = "inline-flex";
+});
+async function installApp() {
+  if (!DEFERRED_INSTALL) return;
+  DEFERRED_INSTALL.prompt();
+  await DEFERRED_INSTALL.userChoice;
+  DEFERRED_INSTALL = null;
+  document.getElementById("installBtn").style.display = "none";
+}
+</script>
+</body>
+</html>

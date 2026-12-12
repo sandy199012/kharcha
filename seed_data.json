@@ -1,0 +1,814 @@
+{
+ "settings": {
+  "monthly_salary": 40000,
+  "monthly_budget_limit": 25000
+ },
+ "expense_categories": [
+  {
+   "name": "Room Rent",
+   "budget_limit": 0
+  },
+  {
+   "name": "WiFi Bill",
+   "budget_limit": 0
+  },
+  {
+   "name": "Electricity Bill",
+   "budget_limit": 0
+  },
+  {
+   "name": "Petrol Bill",
+   "budget_limit": 0
+  },
+  {
+   "name": "Baby School Fees",
+   "budget_limit": 0
+  },
+  {
+   "name": "Tuition Fees",
+   "budget_limit": 0
+  },
+  {
+   "name": "Personal Kharcha",
+   "budget_limit": 0
+  },
+  {
+   "name": "Groceries & Food",
+   "budget_limit": 0
+  },
+  {
+   "name": "Mobile & Recharge",
+   "budget_limit": 0
+  },
+  {
+   "name": "Medical & Health",
+   "budget_limit": 0
+  },
+  {
+   "name": "Other Expenses",
+   "budget_limit": 0
+  },
+  {
+   "name": "Loan EMI",
+   "budget_limit": 0
+  },
+  {
+   "name": "Baby School Function",
+   "budget_limit": 0
+  },
+  {
+   "name": "Flat Mentainace",
+   "budget_limit": 0
+  },
+  {
+   "name": "Society Maintenance",
+   "budget_limit": 0
+  },
+  {
+   "name": "Laundry / Ironing",
+   "budget_limit": 0
+  }
+ ],
+ "payment_modes": [
+  "UPI",
+  "Cash",
+  "Credit Card",
+  "Debit Card",
+  "Bank Transfer",
+  "Wallet"
+ ],
+ "lenden_types": [
+  "Diya (Given)",
+  "Wapas Mila (Received Back)",
+  "Liya (Borrowed)",
+  "Wapas Diya (Paid Back)"
+ ],
+ "grocery_categories": [
+  "Atta, Rice & Dal",
+  "Oil & Ghee",
+  "Dairy & Milk",
+  "Masala & Spices",
+  "Tea, Sugar & Breakfast",
+  "Vegetables & Fruits",
+  "Dry Fruits & Snacks",
+  "Cleaning & Toiletries",
+  "Other"
+ ],
+ "grocery_units": [
+  "kg",
+  "Liter",
+  "gram",
+  "ml",
+  "Packet",
+  "Piece",
+  "Dozen",
+  "Bottle"
+ ],
+ "kitchen_items": [
+  {
+   "name": "Atta (Wheat Flour)",
+   "category": "Atta, Rice & Dal",
+   "unit": "kg"
+  },
+  {
+   "name": "Rice (Chawal)",
+   "category": "Atta, Rice & Dal",
+   "unit": "kg"
+  },
+  {
+   "name": "Basmati Rice",
+   "category": "Atta, Rice & Dal",
+   "unit": "kg"
+  },
+  {
+   "name": "Besan (Gram Flour)",
+   "category": "Atta, Rice & Dal",
+   "unit": "kg"
+  },
+  {
+   "name": "Suji / Rava",
+   "category": "Atta, Rice & Dal",
+   "unit": "kg"
+  },
+  {
+   "name": "Maida",
+   "category": "Atta, Rice & Dal",
+   "unit": "kg"
+  },
+  {
+   "name": "Poha",
+   "category": "Atta, Rice & Dal",
+   "unit": "kg"
+  },
+  {
+   "name": "Daliya",
+   "category": "Atta, Rice & Dal",
+   "unit": "kg"
+  },
+  {
+   "name": "Sattu",
+   "category": "Atta, Rice & Dal",
+   "unit": "kg"
+  },
+  {
+   "name": "Oats",
+   "category": "Atta, Rice & Dal",
+   "unit": "Packet"
+  },
+  {
+   "name": "Toor / Arhar Dal",
+   "category": "Atta, Rice & Dal",
+   "unit": "kg"
+  },
+  {
+   "name": "Moong Dal",
+   "category": "Atta, Rice & Dal",
+   "unit": "kg"
+  },
+  {
+   "name": "Masoor Dal",
+   "category": "Atta, Rice & Dal",
+   "unit": "kg"
+  },
+  {
+   "name": "Chana Dal",
+   "category": "Atta, Rice & Dal",
+   "unit": "kg"
+  },
+  {
+   "name": "Urad Dal",
+   "category": "Atta, Rice & Dal",
+   "unit": "kg"
+  },
+  {
+   "name": "Rajma",
+   "category": "Atta, Rice & Dal",
+   "unit": "kg"
+  },
+  {
+   "name": "Chole (Kabuli Chana)",
+   "category": "Atta, Rice & Dal",
+   "unit": "kg"
+  },
+  {
+   "name": "Kala Chana",
+   "category": "Atta, Rice & Dal",
+   "unit": "kg"
+  },
+  {
+   "name": "Matar (Dry Peas)",
+   "category": "Atta, Rice & Dal",
+   "unit": "kg"
+  },
+  {
+   "name": "Soya Chunks (Nutrela)",
+   "category": "Atta, Rice & Dal",
+   "unit": "Packet"
+  },
+  {
+   "name": "Mustard Oil (Sarson Tel)",
+   "category": "Oil & Ghee",
+   "unit": "Liter"
+  },
+  {
+   "name": "Refined Oil",
+   "category": "Oil & Ghee",
+   "unit": "Liter"
+  },
+  {
+   "name": "Desi Ghee",
+   "category": "Oil & Ghee",
+   "unit": "Liter"
+  },
+  {
+   "name": "Butter (Makhan)",
+   "category": "Oil & Ghee",
+   "unit": "Packet"
+  },
+  {
+   "name": "Milk (Doodh)",
+   "category": "Dairy & Milk",
+   "unit": "Liter"
+  },
+  {
+   "name": "Curd (Dahi)",
+   "category": "Dairy & Milk",
+   "unit": "kg"
+  },
+  {
+   "name": "Paneer",
+   "category": "Dairy & Milk",
+   "unit": "kg"
+  },
+  {
+   "name": "Cheese",
+   "category": "Dairy & Milk",
+   "unit": "Packet"
+  },
+  {
+   "name": "Salt (Namak)",
+   "category": "Masala & Spices",
+   "unit": "kg"
+  },
+  {
+   "name": "Black Salt (Kala Namak)",
+   "category": "Masala & Spices",
+   "unit": "Packet"
+  },
+  {
+   "name": "Haldi Powder (Turmeric)",
+   "category": "Masala & Spices",
+   "unit": "Packet"
+  },
+  {
+   "name": "Lal Mirch Powder (Red Chilli)",
+   "category": "Masala & Spices",
+   "unit": "Packet"
+  },
+  {
+   "name": "Dhaniya Powder (Coriander)",
+   "category": "Masala & Spices",
+   "unit": "Packet"
+  },
+  {
+   "name": "Jeera (Cumin Seeds)",
+   "category": "Masala & Spices",
+   "unit": "Packet"
+  },
+  {
+   "name": "Garam Masala",
+   "category": "Masala & Spices",
+   "unit": "Packet"
+  },
+  {
+   "name": "Sabzi / Kitchen King Masala",
+   "category": "Masala & Spices",
+   "unit": "Packet"
+  },
+  {
+   "name": "Chole / Rajma / Pav Bhaji Masala",
+   "category": "Masala & Spices",
+   "unit": "Packet"
+  },
+  {
+   "name": "Kali Mirch (Black Pepper)",
+   "category": "Masala & Spices",
+   "unit": "Packet"
+  },
+  {
+   "name": "Hing (Asafoetida)",
+   "category": "Masala & Spices",
+   "unit": "Bottle"
+  },
+  {
+   "name": "Rai / Sarson (Mustard Seeds)",
+   "category": "Masala & Spices",
+   "unit": "Packet"
+  },
+  {
+   "name": "Ajwain / Saunf / Methi",
+   "category": "Masala & Spices",
+   "unit": "Packet"
+  },
+  {
+   "name": "Khada Masala (Laung, Elaichi, Tej Patta)",
+   "category": "Masala & Spices",
+   "unit": "Packet"
+  },
+  {
+   "name": "Sugar (Cheeni)",
+   "category": "Tea, Sugar & Breakfast",
+   "unit": "kg"
+  },
+  {
+   "name": "Jaggery (Gud)",
+   "category": "Tea, Sugar & Breakfast",
+   "unit": "kg"
+  },
+  {
+   "name": "Tea Leaves (Chai Patti)",
+   "category": "Tea, Sugar & Breakfast",
+   "unit": "kg"
+  },
+  {
+   "name": "Coffee",
+   "category": "Tea, Sugar & Breakfast",
+   "unit": "Bottle"
+  },
+  {
+   "name": "Bread",
+   "category": "Tea, Sugar & Breakfast",
+   "unit": "Packet"
+  },
+  {
+   "name": "Jam / Honey / Peanut Butter",
+   "category": "Tea, Sugar & Breakfast",
+   "unit": "Bottle"
+  },
+  {
+   "name": "Cornflakes / Muesli",
+   "category": "Tea, Sugar & Breakfast",
+   "unit": "Packet"
+  },
+  {
+   "name": "Maggi / Noodles / Pasta",
+   "category": "Tea, Sugar & Breakfast",
+   "unit": "Packet"
+  },
+  {
+   "name": "Tomato Ketchup / Sauce",
+   "category": "Tea, Sugar & Breakfast",
+   "unit": "Bottle"
+  },
+  {
+   "name": "Achar (Pickle)",
+   "category": "Tea, Sugar & Breakfast",
+   "unit": "Bottle"
+  },
+  {
+   "name": "Papad",
+   "category": "Tea, Sugar & Breakfast",
+   "unit": "Packet"
+  },
+  {
+   "name": "Badam (Almonds)",
+   "category": "Dry Fruits & Snacks",
+   "unit": "kg"
+  },
+  {
+   "name": "Kaju (Cashew)",
+   "category": "Dry Fruits & Snacks",
+   "unit": "kg"
+  },
+  {
+   "name": "Kishmish (Raisins)",
+   "category": "Dry Fruits & Snacks",
+   "unit": "kg"
+  },
+  {
+   "name": "Makhana",
+   "category": "Dry Fruits & Snacks",
+   "unit": "Packet"
+  },
+  {
+   "name": "Moongfali (Peanuts)",
+   "category": "Dry Fruits & Snacks",
+   "unit": "kg"
+  },
+  {
+   "name": "Biscuits / Rusk",
+   "category": "Dry Fruits & Snacks",
+   "unit": "Packet"
+  },
+  {
+   "name": "Namkeen / Chips",
+   "category": "Dry Fruits & Snacks",
+   "unit": "Packet"
+  },
+  {
+   "name": "Aloo (Potato)",
+   "category": "Vegetables & Fruits",
+   "unit": "kg"
+  },
+  {
+   "name": "Pyaz (Onion)",
+   "category": "Vegetables & Fruits",
+   "unit": "kg"
+  },
+  {
+   "name": "Tamatar (Tomato)",
+   "category": "Vegetables & Fruits",
+   "unit": "kg"
+  },
+  {
+   "name": "Adrak / Lahsun (Ginger & Garlic)",
+   "category": "Vegetables & Fruits",
+   "unit": "kg"
+  },
+  {
+   "name": "Hari Mirch / Dhaniya",
+   "category": "Vegetables & Fruits",
+   "unit": "Packet"
+  },
+  {
+   "name": "Daily Sabzi (Mixed Vegetables)",
+   "category": "Vegetables & Fruits",
+   "unit": "kg"
+  },
+  {
+   "name": "Fruits (Seasonal Fal)",
+   "category": "Vegetables & Fruits",
+   "unit": "kg"
+  },
+  {
+   "name": "Dishwash Gel / Vim Bar",
+   "category": "Cleaning & Toiletries",
+   "unit": "Liter"
+  },
+  {
+   "name": "Detergent Powder / Liquid",
+   "category": "Cleaning & Toiletries",
+   "unit": "kg"
+  },
+  {
+   "name": "Floor Cleaner (Phenyl / Lizol)",
+   "category": "Cleaning & Toiletries",
+   "unit": "Liter"
+  },
+  {
+   "name": "Toilet Cleaner (Harpic)",
+   "category": "Cleaning & Toiletries",
+   "unit": "Bottle"
+  },
+  {
+   "name": "Bathing Soap / Handwash",
+   "category": "Cleaning & Toiletries",
+   "unit": "Piece"
+  },
+  {
+   "name": "Toothpaste / Toothbrush",
+   "category": "Cleaning & Toiletries",
+   "unit": "Piece"
+  },
+  {
+   "name": "Shampoo / Hair Oil",
+   "category": "Cleaning & Toiletries",
+   "unit": "Bottle"
+  },
+  {
+   "name": "LPG Gas Cylinder",
+   "category": "Other",
+   "unit": "Piece"
+  },
+  {
+   "name": "Drinking Water Can",
+   "category": "Other",
+   "unit": "Bottle"
+  },
+  {
+   "name": "Other Grocery Item",
+   "category": "Other",
+   "unit": "Piece"
+  },
+  {
+   "name": "Eggs",
+   "category": "Dairy & Milk",
+   "unit": "Dozen"
+  },
+  {
+   "name": "Suji / Vermicelli (Sevaiyan)",
+   "category": "Atta, Rice & Dal",
+   "unit": "Packet"
+  },
+  {
+   "name": "Sunflower / Groundnut Oil",
+   "category": "Oil & Ghee",
+   "unit": "Liter"
+  },
+  {
+   "name": "Vinegar / Soya Sauce",
+   "category": "Masala & Spices",
+   "unit": "Bottle"
+  },
+  {
+   "name": "Green Tea",
+   "category": "Tea, Sugar & Breakfast",
+   "unit": "Packet"
+  },
+  {
+   "name": "Garbage Bags / Foil",
+   "category": "Cleaning & Toiletries",
+   "unit": "Packet"
+  },
+  {
+   "name": "Gobhi (Cauliflower)",
+   "category": "Vegetables & Fruits",
+   "unit": "kg"
+  },
+  {
+   "name": "Patta Gobhi (Cabbage)",
+   "category": "Vegetables & Fruits",
+   "unit": "kg"
+  },
+  {
+   "name": "Hari Matar (Green Peas)",
+   "category": "Vegetables & Fruits",
+   "unit": "kg"
+  },
+  {
+   "name": "Bhindi (Lady Finger)",
+   "category": "Vegetables & Fruits",
+   "unit": "kg"
+  },
+  {
+   "name": "Baingan (Brinjal)",
+   "category": "Vegetables & Fruits",
+   "unit": "kg"
+  },
+  {
+   "name": "Lauki (Bottle Gourd)",
+   "category": "Vegetables & Fruits",
+   "unit": "kg"
+  },
+  {
+   "name": "Tori / Nenua (Ridge Gourd)",
+   "category": "Vegetables & Fruits",
+   "unit": "kg"
+  },
+  {
+   "name": "Karela (Bitter Gourd)",
+   "category": "Vegetables & Fruits",
+   "unit": "kg"
+  },
+  {
+   "name": "Shimla Mirch (Capsicum)",
+   "category": "Vegetables & Fruits",
+   "unit": "kg"
+  },
+  {
+   "name": "Palak (Spinach)",
+   "category": "Vegetables & Fruits",
+   "unit": "kg"
+  },
+  {
+   "name": "Methi Saag (Fenugreek Leaves)",
+   "category": "Vegetables & Fruits",
+   "unit": "kg"
+  },
+  {
+   "name": "Sarson / Bathua Saag",
+   "category": "Vegetables & Fruits",
+   "unit": "kg"
+  },
+  {
+   "name": "Gajar (Carrot)",
+   "category": "Vegetables & Fruits",
+   "unit": "kg"
+  },
+  {
+   "name": "Mooli (Radish)",
+   "category": "Vegetables & Fruits",
+   "unit": "kg"
+  },
+  {
+   "name": "Chukandar (Beetroot)",
+   "category": "Vegetables & Fruits",
+   "unit": "kg"
+  },
+  {
+   "name": "Kheera (Cucumber)",
+   "category": "Vegetables & Fruits",
+   "unit": "kg"
+  },
+  {
+   "name": "Nimbu (Lemon)",
+   "category": "Vegetables & Fruits",
+   "unit": "Piece"
+  },
+  {
+   "name": "Parwal (Pointed Gourd)",
+   "category": "Vegetables & Fruits",
+   "unit": "kg"
+  },
+  {
+   "name": "Kaddu (Pumpkin)",
+   "category": "Vegetables & Fruits",
+   "unit": "kg"
+  },
+  {
+   "name": "Arbi (Colocasia)",
+   "category": "Vegetables & Fruits",
+   "unit": "kg"
+  },
+  {
+   "name": "Tinda",
+   "category": "Vegetables & Fruits",
+   "unit": "kg"
+  },
+  {
+   "name": "Kundru (Ivy Gourd)",
+   "category": "Vegetables & Fruits",
+   "unit": "kg"
+  },
+  {
+   "name": "French Beans",
+   "category": "Vegetables & Fruits",
+   "unit": "kg"
+  },
+  {
+   "name": "Kathal (Jackfruit)",
+   "category": "Vegetables & Fruits",
+   "unit": "kg"
+  },
+  {
+   "name": "Mushroom",
+   "category": "Vegetables & Fruits",
+   "unit": "Packet"
+  },
+  {
+   "name": "Sweet Corn",
+   "category": "Vegetables & Fruits",
+   "unit": "Packet"
+  },
+  {
+   "name": "Hara Pyaz (Spring Onion)",
+   "category": "Vegetables & Fruits",
+   "unit": "kg"
+  },
+  {
+   "name": "Broccoli",
+   "category": "Vegetables & Fruits",
+   "unit": "kg"
+  }
+ ],
+ "daily_items": [
+  {
+   "name": "Tea / Chai / Coffee Outside",
+   "category": "Personal Kharcha"
+  },
+  {
+   "name": "Snacks / Samosa / Fast Food",
+   "category": "Personal Kharcha"
+  },
+  {
+   "name": "Office Lunch / Tiffin / Canteen",
+   "category": "Personal Kharcha"
+  },
+  {
+   "name": "Outside Dinner / Restaurant / Zomato",
+   "category": "Personal Kharcha"
+  },
+  {
+   "name": "Cold Drink / Juice / Water Bottle",
+   "category": "Personal Kharcha"
+  },
+  {
+   "name": "Sweets / Mithai / Bakery Cake",
+   "category": "Personal Kharcha"
+  },
+  {
+   "name": "Haircut / Salon / Grooming",
+   "category": "Personal Kharcha"
+  },
+  {
+   "name": "Personal Shopping / Accessories",
+   "category": "Personal Kharcha"
+  },
+  {
+   "name": "Movie / Outing / Entertainment",
+   "category": "Personal Kharcha"
+  },
+  {
+   "name": "Auto / E-Rickshaw / Metro Fare",
+   "category": "Petrol Bill"
+  },
+  {
+   "name": "Cab / Uber / Rapido Ride",
+   "category": "Petrol Bill"
+  },
+  {
+   "name": "Petrol / Bike Fuel",
+   "category": "Petrol Bill"
+  },
+  {
+   "name": "Bike Service / Puncture / Wash",
+   "category": "Petrol Bill"
+  },
+  {
+   "name": "Parking / Toll Charges",
+   "category": "Petrol Bill"
+  },
+  {
+   "name": "Bus / Train / Local Travel Ticket",
+   "category": "Petrol Bill"
+  },
+  {
+   "name": "Cloth Press / Ironing",
+   "category": "Laundry / Ironing"
+  },
+  {
+   "name": "Laundry / Dry Cleaning",
+   "category": "Laundry / Ironing"
+  },
+  {
+   "name": "Medicine / Pharmacy / Chemist",
+   "category": "Medical & Health"
+  },
+  {
+   "name": "Doctor Consultation / Clinic Fee",
+   "category": "Medical & Health"
+  },
+  {
+   "name": "Pathology / Blood Test / Lab",
+   "category": "Medical & Health"
+  },
+  {
+   "name": "Baby Chocolate / Snacks / Ice Cream",
+   "category": "Other Expenses"
+  },
+  {
+   "name": "Baby Toys / Books / Stationery",
+   "category": "Other Expenses"
+  },
+  {
+   "name": "Baby Clothes / Diapers / Care",
+   "category": "Other Expenses"
+  },
+  {
+   "name": "Baby School Event / Dress / Activity",
+   "category": "Baby School Function"
+  },
+  {
+   "name": "Mobile Recharge / Data Add-on",
+   "category": "Mobile & Recharge"
+  },
+  {
+   "name": "DTH / Cable / OTT Subscription",
+   "category": "Mobile & Recharge"
+  },
+  {
+   "name": "Home Repair / Electrician / Plumber",
+   "category": "Flat Mentainace"
+  },
+  {
+   "name": "Hardware / Bulb / Fittings / Paint",
+   "category": "Flat Mentainace"
+  },
+  {
+   "name": "Society Charges / Maintenance / Guard",
+   "category": "Society Maintenance"
+  },
+  {
+   "name": "Maid / Cleaning Helper / Car Wash",
+   "category": "Society Maintenance"
+  },
+  {
+   "name": "Printout / Photocopy / Courier",
+   "category": "Other Expenses"
+  },
+  {
+   "name": "Pooja Samagri / Temple / Donation",
+   "category": "Other Expenses"
+  },
+  {
+   "name": "Gift / Birthday / Festival Expense",
+   "category": "Other Expenses"
+  },
+  {
+   "name": "Utensils / Kitchen Tools / Home Item",
+   "category": "Other Expenses"
+  },
+  {
+   "name": "Clothing / Footwear / Tailoring",
+   "category": "Personal Kharcha"
+  },
+  {
+   "name": "Other Daily Miscellaneous Expense",
+   "category": "Other Expenses"
+  }
+ ],
+ "expense_log": [],
+ "daily_kharcha": [],
+ "grocery_list": [],
+ "len_den": []
+}
