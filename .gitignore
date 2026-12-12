@@ -8,3 +8,4 @@ backups/
 .env
 # personal data exports
 *_backup_*.json
+__pycache__/
