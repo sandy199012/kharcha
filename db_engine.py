@@ -264,7 +264,7 @@ def get_full_state() -> dict:
     state.update({
         "db_status": {
             "ok": True, "message": "OK",
-            "db_path": "Supabase PostgreSQL (cloud)" if USE_PG else DB_PATH,
+            "db_path": "PostgreSQL cloud database (Neon)" if USE_PG else DB_PATH,
             "safe_backup_dir": "Database ke andar (app_backups table)",
         },
         "lenden_types": ["Diya (Given)", "Wapas Mila (Received Back)", "Liya (Borrowed)", "Wapas Diya (Paid Back)"],
