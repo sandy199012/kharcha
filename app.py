@@ -580,7 +580,42 @@ def open_browser_url(url: str):
         pass
 
 
+SETUP_HTML = """<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Kharcha setup</title></head>
+<body style="font-family:system-ui,sans-serif;background:#F3F7F5;color:#182B27;padding:40px 20px;text-align:center">
+<h2>Kharcha setup baaki hai</h2><p>Render dashboard &rarr; is service ka <b>Environment</b> tab kholein aur yeh set karein:</p>
+<p><code>__MISSING__</code></p><p>Save karte hi app apne aap restart hoke chalu ho jayega.</p></body></html>"""
+
+
+class SetupHandler(BaseHTTPRequestHandler):
+    missing = []
+
+    def log_message(self, format, *args):
+        pass
+
+    def _reply(self):
+        if self.path == "/healthz":
+            body, ctype = b'{"ok": true, "setup": true}', "application/json"
+        else:
+            body, ctype = SETUP_HTML.replace("__MISSING__", ", ".join(self.missing)).encode("utf-8"), "text/html; charset=utf-8"
+        self.send_response(200)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    do_GET = do_POST = do_PUT = do_DELETE = _reply
+
+
 def main():
+    if os.environ.get("PORT"):
+        missing = [k for k, ok in (("DATABASE_URL", db_engine.USE_PG), ("APP_PASSWORD", bool(APP_PASSWORD))) if not ok]
+        if missing:
+            # Never run in the cloud without a real database and a login password.
+            SetupHandler.missing = missing
+            port = int(os.environ["PORT"])
+            print(f"Setup pending, missing env vars: {missing}", flush=True)
+            ThreadingHTTPServer(("0.0.0.0", port), SetupHandler).serve_forever()
+            return
     db_engine.init_db()
     try:
         db_engine.create_backup(mode="startup")
