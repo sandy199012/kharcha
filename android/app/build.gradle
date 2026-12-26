@@ -3,7 +3,7 @@ plugins {
 }
 
 def buildNumber = Integer.parseInt(System.getenv('VERSION_CODE') ?: '1')
-def appUrl = System.getenv('APP_URL') ?: 'https://kharcha-c5qe.onrender.com/'
+def appUrl = System.getenv('APP_URL') ?: 'https://kharcha-app-ten.vercel.app/'
 
 android {
     namespace 'com.sandy.kharcha'
