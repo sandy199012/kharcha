@@ -8,7 +8,7 @@ Ek hi code dono jagah chalta hai:
 
 ## Phone pe app ki tarah install (Android / iPhone)
 
-* **Android (Chrome):** site kholein → login → upar **📲 Install App** button, ya Chrome menu ⋮ → *Add to Home screen*.
+* **Android (Chrome):** site kholein → login → upar **Install app** (phone: More menu mein), ya Chrome menu ⋮ → *Add to Home screen*.
 * **iPhone (Safari):** site kholein → Share button → *Add to Home Screen*.
 
 Home screen pe Kharcha ka icon aa jayega aur full-screen app ki tarah khulega.
@@ -28,7 +28,7 @@ Start command: `python app.py` · Health check: `/healthz`
 
 ## Purana data laana
 
-App mein **🛡️ Lists & Backup/Restore** tab → purani `.json` backup, `.db` file ya Excel `.xlsx` upload karke Restore.
+App mein **Lists & Backup** tab → purani `.json` backup, `.db` file ya Excel `.xlsx` upload karke Restore.
 
 ## Backups
 

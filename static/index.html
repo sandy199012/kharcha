@@ -1,639 +1,691 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-IN">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<meta name="theme-color" content="#1B4D46" />
+<meta name="theme-color" content="#0A4D3D" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="Kharcha" />
 <link rel="manifest" href="/manifest.webmanifest" />
-<link rel="icon" href="/static/icons/icon-192.png" />
-<link rel="apple-touch-icon" href="/static/icons/icon-192.png" />
+<link rel="icon" href="/static/icons/icon-192.png?v=2" />
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png?v=2" />
+<link rel="preload" href="/static/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin />
 <title>Kharcha & Len-Den</title>
 <style>
+  @font-face { font-family: "Anek Latin"; src: url("/static/fonts/anek-latin.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+  @font-face { font-family: "Anek Latin"; src: url("/static/fonts/anek-rupee.woff2") format("woff2"); font-weight: 100 800; font-display: swap; unicode-range: U+20B9; }
   :root {
-    --primary: #1B4D46;
-    --primary-light: #2E6F65;
-    --daily: #2D5A7B;
-    --udhar: #B5651D;
-    --bg: #F3F7F5;
+    color-scheme: light;
+    --deep: #0A4D3D;
+    --deep-2: #0E5F4B;
+    --primary: #0B6B53;
+    --accent: #FFB938;
+    --bills: #0B7A5E;
+    --daily: #3B6FE0;
+    --groc: #E08A00;
+    --udhar: #A84A12;
+    --bg: #F4F5F2;
     --card: #FFFFFF;
-    --border: #D2E0DC;
-    --text: #182B27;
-    --muted: #58706B;
-    --green-bg: #DEF4E8;
-    --green-txt: #146C43;
-    --red-bg: #FCE4E4;
-    --red-txt: #B02A37;
-    --amber-bg: #FEF3C7;
-    --amber-txt: #92400E;
-    --zebra: #F8FBFA;
+    --soft: #F1F4F1;
+    --border: #E0E5E0;
+    --text: #14231E;
+    --muted: #5A6963;
+    --good: #0F6E47;  --good-bg: #DDF3E6;
+    --bad: #B3261E;   --bad-bg: #FCE5E2;
+    --warn: #865200;  --warn-bg: #FFF0CF;
+    --r: 16px;
+    --bottom-nav: 0px;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; }
+  html { -webkit-text-size-adjust: 100%; }
   body {
-    font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    line-height: 1.45;
+    font: 400 16px/1.45 "Anek Latin", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    background: var(--bg); color: var(--text);
+    -webkit-tap-highlight-color: transparent;
   }
-  /* Top Header */
+  button, input, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ---- App shell: sidebar on laptop, top bar + bottom nav on phone ---- */
+  .side {
+    position: fixed; inset: 0 auto 0 0; width: 244px; z-index: 120;
+    background: var(--deep); color: #fff; padding: 22px 14px;
+    display: flex; flex-direction: column; gap: 4px; overflow-y: auto;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; padding: 0 8px 20px; }
+  .brand img { width: 46px; height: 46px; border-radius: 12px; box-shadow: 0 0 0 1px rgba(255,255,255,.18); }
+  .brand strong { display: block; font-size: 22px; font-weight: 700; line-height: 1.1; }
+  .brand span { font-size: 14px; color: #BFDCD2; }
+  .side .nav-item {
+    display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px;
+    padding: 8px 12px; border: 0; border-radius: 11px; background: none; color: #D3E8E0;
+    font-size: 16px; font-weight: 500; text-align: left; text-decoration: none; cursor: pointer;
+  }
+  .side .nav-item:hover { background: rgba(255,255,255,.08); color: #fff; }
+  .side .nav-item.active { background: #fff; color: var(--deep); font-weight: 650; }
+  .side hr { border: 0; border-top: 1px solid rgba(255,255,255,.16); margin: 12px 8px; }
+  .scrim { display: none; }
+
+  .main { margin-left: 244px; }
   .topbar {
-    background: var(--primary);
-    color: #fff;
-    padding: 12px 20px;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    position: sticky;
-    top: 0;
-    z-index: 100;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+    position: sticky; top: 0; z-index: 90; background: var(--bg);
+    padding: max(18px, env(safe-area-inset-top)) 28px 12px;
+    display: flex; align-items: center; gap: 12px;
   }
-  .brand { display: flex; align-items: center; gap: 10px; }
-  .brand-badge {
-    width: 38px; height: 38px; border-radius: 10px;
-    background: #E6F2EE; color: var(--primary);
-    display: flex; align-items: center; justify-content: center;
-    font-weight: 800; font-size: 20px;
+  .topbar img { display: none; }
+  .topbar h1 { flex: 1; font-size: 28px; font-weight: 700; line-height: 1.15; }
+  .month { position: relative; display: flex; align-items: center; }
+  .month .i { position: absolute; left: 12px; width: 18px; height: 18px; pointer-events: none; }
+  .month select {
+    min-height: 44px; padding: 6px 14px 6px 38px; border-radius: 12px;
+    border: 1px solid var(--border); background: var(--card); font-weight: 600; cursor: pointer;
   }
-  .brand h1 { font-size: 17px; font-weight: 700; letter-spacing: 0.2px; }
-  .brand p { font-size: 11.5px; color: #CBE3DD; }
-  .top-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-  .filter-box {
-    display: flex; align-items: center; gap: 6px;
-    background: rgba(255,255,255,0.14);
-    padding: 5px 10px; border-radius: 8px;
-  }
-  .filter-box label { font-size: 12px; font-weight: 600; color: #E6F2EE; }
-  .filter-box select {
-    background: #fff; color: var(--primary); font-weight: 700;
-    border: none; border-radius: 6px; padding: 4px 8px; font-size: 13px; cursor: pointer;
-  }
-  .btn {
-    border: none; border-radius: 8px; padding: 7px 13px;
-    font-size: 12.5px; font-weight: 600; cursor: pointer;
-    display: inline-flex; align-items: center; gap: 5px;
-    transition: opacity 0.15s, transform 0.1s;
-    text-decoration: none;
-  }
-  .btn:hover { opacity: 0.92; }
-  .btn:active { transform: scale(0.98); }
-  .btn-light { background: #E6F2EE; color: var(--primary); }
-  .btn-primary { background: var(--primary); color: #fff; }
-  .btn-daily { background: var(--daily); color: #fff; }
-  .btn-udhar { background: var(--udhar); color: #fff; }
-  .btn-success { background: #198754; color: #fff; }
-  .btn-danger { background: #DC3545; color: #fff; padding: 4px 9px; font-size: 11.5px; }
-  .btn-edit { background: #E9ECEF; color: #212529; padding: 4px 9px; font-size: 11.5px; }
-  .btn-outline { background: transparent; border: 1px solid rgba(255,255,255,0.45); color: #fff; }
-
-  /* Nav Tabs */
-  .nav-tabs {
-    background: #fff;
-    border-bottom: 1px solid var(--border);
-    padding: 0 16px;
-    display: flex;
-    overflow-x: auto;
-    gap: 4px;
-  }
-  .tab-btn {
-    background: none; border: none; border-bottom: 3px solid transparent;
-    padding: 12px 15px; font-size: 13.5px; font-weight: 600;
-    color: var(--muted); cursor: pointer; white-space: nowrap;
-  }
-  .tab-btn:hover { color: var(--primary); background: #F6FAF8; }
-  .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); background: #F0F7F5; }
-
-  /* Main Container */
-  .container { max-width: 1360px; margin: 18px auto; padding: 0 16px 40px; }
+  .container { max-width: 1240px; margin: 0 auto; padding: 8px 28px 48px; }
   .view { display: none; }
   .view.active { display: block; }
+  .bottom { display: none; }
 
-  /* KPI Grid */
-  .kpi-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
-    gap: 12px;
-    margin-bottom: 18px;
+  /* ---- Buttons ---- */
+  .btn {
+    border: 1px solid transparent; border-radius: 11px; min-height: 44px; padding: 8px 16px;
+    font-size: 15.5px; font-weight: 600; cursor: pointer; text-decoration: none; white-space: nowrap;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   }
-  .kpi-card {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-top: 3px solid var(--primary);
-    border-radius: 10px;
-    padding: 13px 15px;
-    box-shadow: 0 1px 4px rgba(0,0,0,0.03);
+  .btn:active { transform: translateY(1px); }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--deep); }
+  .btn-light { background: var(--card); border-color: var(--border); color: var(--text); }
+  .btn-light:hover { background: var(--soft); }
+  .btn-sm { min-height: 38px; padding: 4px 12px; font-size: 15px; }
+  .icon-btn {
+    width: 38px; height: 38px; border: 0; border-radius: 10px; background: none; color: var(--muted);
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
   }
-  .kpi-card.daily { border-top-color: var(--daily); }
-  .kpi-card.udhar { border-top-color: var(--udhar); }
-  .kpi-lbl { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
-  .kpi-val { font-size: 22px; font-weight: 800; color: var(--primary); margin: 4px 0 2px; }
-  .kpi-card.daily .kpi-val { color: var(--daily); }
-  .kpi-card.udhar .kpi-val { color: var(--udhar); }
-  .kpi-sub { font-size: 11.5px; color: var(--muted); }
+  .icon-btn .i { width: 18px; height: 18px; }
+  .icon-btn:hover { background: var(--soft); color: var(--text); }
+  .icon-btn.del:hover { background: var(--bad-bg); color: var(--bad); }
+  #installBtn { display: none; }
 
-  /* Panels & Grids */
-  .grid-2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 16px; margin-bottom: 16px; }
-  @media (max-width: 960px) { .grid-2 { grid-template-columns: 1fr; } }
-  .panel {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 16px;
-    margin-bottom: 16px;
-    box-shadow: 0 1px 4px rgba(0,0,0,0.03);
+  /* ---- Dashboard ---- */
+  .hero {
+    background: var(--deep); color: #fff; border-radius: 22px; padding: 28px 30px;
+    display: grid; grid-template-columns: 1.25fr 1fr; gap: 28px 44px; align-items: center; margin-bottom: 16px;
   }
-  .panel-hdr {
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-    gap: 10px; margin-bottom: 12px; padding-bottom: 8px;
-    border-bottom: 1px solid #E8F0ED;
+  .hero .lbl { font-size: 16px; color: #CBE4DB; }
+  .hero .amt { font-size: clamp(44px, 6vw, 64px); font-weight: 750; line-height: 1.05; margin: 2px 0 16px; }
+  .meter { height: 12px; border-radius: 99px; background: rgba(255,255,255,.18); overflow: hidden; }
+  .meter i { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
+  .meter.over i { background: #FF8A75; }
+  .hero .note { margin-top: 10px; color: #E4F1EC; }
+  .hero .note strong { font-weight: 700; color: #fff; }
+  .quick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .quick button {
+    min-height: 60px; border: 0; border-radius: 14px; background: rgba(255,255,255,.1); color: #fff;
+    display: flex; align-items: center; gap: 10px; padding: 10px 14px; font-weight: 600; text-align: left; cursor: pointer;
   }
-  .panel-hdr h2 { font-size: 15.5px; font-weight: 700; color: var(--primary); }
+  .quick button:hover { background: rgba(255,255,255,.18); }
+  .quick button .i { color: var(--accent); }
 
-  /* Forms */
-  .form-row {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 10px;
-    align-items: end;
-    background: #F7FBF9;
-    padding: 12px;
-    border-radius: 8px;
-    border: 1px solid #DCEBE6;
-    margin-bottom: 14px;
-  }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .kpi-card { background: var(--card); border-radius: var(--r); padding: 16px 18px; }
+  .kpi-lbl { font-size: 15px; color: var(--muted); }
+  .kpi-val { font-size: 27px; font-weight: 700; line-height: 1.2; margin-top: 2px; overflow-wrap: anywhere; }
+  .kpi-sub { font-size: 14px; color: var(--muted); }
+  .pos { color: var(--good); } .neg { color: var(--bad); }
+
+  .grid-2 { display: grid; grid-template-columns: 1.15fr .85fr; gap: 16px; align-items: start; }
+  .panel { background: var(--card); border-radius: var(--r); padding: 20px 22px; margin-bottom: 16px; }
+  .panel-hdr { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+  .panel-hdr h2 { font-size: 20px; font-weight: 650; line-height: 1.2; }
+  .panel-hdr p, .hint { font-size: 15px; color: var(--muted); }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+  .cat { padding: 9px 0; }
+  .cat-top { display: flex; align-items: baseline; gap: 10px; }
+  .cat-top b { font-weight: 600; flex: 1; }
+  .cat-top strong { font-weight: 700; }
+  .cat small { font-size: 14px; color: var(--muted); }
+  .bar { height: 8px; background: var(--soft); border-radius: 4px; margin-top: 6px; overflow: hidden; }
+  .bar i { display: block; height: 100%; min-width: 3px; background: var(--bills); border-radius: 0 4px 4px 0; }
+  details.rest { margin-top: 8px; font-size: 15px; color: var(--muted); }
+  details.rest summary { cursor: pointer; line-height: 40px; font-weight: 600; }
+
+  .split { display: flex; gap: 2px; height: 20px; margin-bottom: 14px; }
+  .split i { border-radius: 4px; min-width: 4px; }
+  .src { display: flex; align-items: center; gap: 10px; padding: 7px 0; }
+  .src > i, .dot { width: 11px; height: 11px; border-radius: 3px; flex: none; }
+  .src span { flex: 1; }
+  .src small { color: var(--muted); font-size: 14px; }
+
+  .months { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 4px; }
+  .months div { flex: 1 0 84px; max-width: 130px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .months .col { height: 130px; width: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; border-bottom: 1px solid var(--border); font-weight: 650; }
+  .months .col i { display: block; width: 24px; background: #A9CFC1; border-radius: 4px 4px 0 0; margin-top: 4px; }
+  .months .now .col i { background: var(--bills); }
+  .months span { margin-top: 6px; font-weight: 600; }
+  .months small { color: var(--muted); font-size: 14px; }
+
+  .recent { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border); }
+  .recent:first-child { border-top: 0; }
+  .recent div { flex: 1; }
+  .recent b { display: block; font-weight: 600; }
+  .recent small { color: var(--muted); font-size: 14px; }
+  .recent strong { font-weight: 700; }
+  .empty { color: var(--muted); padding: 22px 0; text-align: center; }
+
+  /* ---- Forms ---- */
+  .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px 12px; align-items: end; }
+  .form-row + .form-row { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--border); }
   .fg { display: flex; flex-direction: column; gap: 4px; }
-  .fg label { font-size: 11.5px; font-weight: 700; color: var(--muted); }
-  .fg input, .fg select {
-    padding: 8px 10px; border: 1px solid #C4D6D0; border-radius: 7px;
-    font-size: 13.5px; background: #fff; color: var(--text); width: 100%;
+  .fg label { font-size: 14.5px; font-weight: 550; color: var(--muted); }
+  .fg input, .fg select, .field, .auto-pill {
+    min-height: 44px; padding: 8px 12px; border: 1px solid #CBD3CD; border-radius: 11px;
+    font-size: 16px; background: #fff; width: 100%;
   }
-  .fg input:focus, .fg select:focus { outline: 2px solid var(--primary-light); border-color: var(--primary); }
-  .auto-pill {
-    padding: 8px 10px; border-radius: 7px; background: #EBF1EF;
-    font-size: 13px; font-weight: 600; color: var(--primary); border: 1px dashed #B5CBC4;
-  }
+  .fg input:focus, .fg select:focus, .field:focus { outline: 2px solid var(--primary); outline-offset: 0; border-color: var(--primary); }
+  .field { width: auto; }
+  .field.money { width: 118px; font-weight: 650; }
+  .auto-pill { background: var(--soft); border-style: dashed; font-weight: 650; display: flex; align-items: center; }
+  .check { display: flex; align-items: center; gap: 8px; cursor: pointer; min-height: 44px; }
+  .check input { width: 20px; height: 20px; accent-color: var(--primary); }
+  .cat-lim-inp { width: 104px; min-height: 40px; text-align: right; padding: 4px 10px; border: 1px solid #CBD3CD; border-radius: 9px; background: #fff; font-weight: 600; }
 
-  /* Tables */
-  .tbl-wrap { overflow-x: auto; max-height: 520px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; }
-  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  /* ---- Tables ---- */
+  .tbl-wrap { overflow: auto; max-height: 620px; margin: 0 -22px -20px; border-radius: 0 0 var(--r) var(--r); }
+  table { width: 100%; border-collapse: collapse; font-size: 15.5px; }
   th {
-    background: var(--primary); color: #fff; font-weight: 600;
-    padding: 9px 10px; text-align: left; position: sticky; top: 0; z-index: 5;
-    white-space: nowrap;
+    background: var(--soft); color: var(--muted); font-weight: 600; font-size: 14.5px;
+    padding: 9px 10px; text-align: left; position: sticky; top: 0; z-index: 5; white-space: nowrap;
   }
-  th.daily-th { background: var(--daily); }
-  th.udhar-th { background: var(--udhar); }
-  td { padding: 8px 10px; border-bottom: 1px solid #E7EFEA; vertical-align: middle; }
-  tr:nth-child(even) td { background: var(--zebra); }
-  tr:hover td { background: #EDF6F3; }
-  tr.tot-row td { background: #DCEBE6 !important; font-weight: 800; color: var(--primary); border-top: 2px solid var(--primary); }
-  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  td { padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  th:first-child, td:first-child { padding-left: 22px; }
+  th:last-child, td:last-child { padding-right: 22px; }
+  tbody tr:hover td { background: #FAFBF9; }
+  tr.tot-row td { background: var(--soft) !important; font-weight: 700; border-bottom: 0; position: sticky; bottom: 0; }
+  td strong { font-weight: 650; }
+  .num { text-align: right; white-space: nowrap; }
   .ctr { text-align: center; }
+  .c-act, .c-date { white-space: nowrap; }
 
-  /* Badges */
-  .badge {
-    display: inline-block; padding: 3px 8px; border-radius: 99px;
-    font-size: 11.5px; font-weight: 700; white-space: nowrap;
-  }
-  .b-green { background: var(--green-bg); color: var(--green-txt); }
-  .b-red { background: var(--red-bg); color: var(--red-txt); }
-  .b-amber { background: var(--amber-bg); color: var(--amber-txt); }
-  .b-grey { background: #EDF0F2; color: #59656F; }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 99px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .b-green { background: var(--good-bg); color: var(--good); }
+  .b-red { background: var(--bad-bg); color: var(--bad); }
+  .b-amber { background: var(--warn-bg); color: var(--warn); }
+  .b-grey { background: #EAEEEA; color: #4B5A54; }
 
-  /* Progress Bar */
-  .prog-bg { width: 100%; height: 8px; background: #E3ECE9; border-radius: 99px; overflow: hidden; }
-  .prog-fill { height: 100%; background: var(--primary); border-radius: 99px; }
-  .prog-fill.over { background: #DC3545; }
+  .prog { display: flex; align-items: center; gap: 8px; }
+  .prog-bg { flex: 1; height: 8px; background: #E4E9E4; border-radius: 99px; overflow: hidden; }
+  .prog-fill { height: 100%; background: var(--bills); border-radius: 99px; }
+  .prog-fill.over { background: #D0453A; }
+  .prog span { font-size: 14px; font-weight: 600; min-width: 42px; text-align: right; }
 
-  /* Modal */
-  .modal-backdrop {
-    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45);
-    z-index: 200; align-items: center; justify-content: center; padding: 16px;
-  }
+  .box { background: var(--soft); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; overflow-wrap: anywhere; }
+  .box strong { font-weight: 650; }
+  .box > * + * { margin-top: 8px; }
+
+  /* ---- Modal + toast ---- */
+  .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(8,30,24,.55); z-index: 200; align-items: center; justify-content: center; padding: 16px; }
   .modal-backdrop.open { display: flex; }
-  .modal {
-    background: #fff; border-radius: 12px; max-width: 520px; width: 100%;
-    padding: 20px; box-shadow: 0 12px 32px rgba(0,0,0,0.2);
-  }
-  .modal h3 { color: var(--primary); margin-bottom: 12px; font-size: 16px; }
-  .modal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
-  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
-
-  /* Toast */
+  .modal { background: #fff; border-radius: 20px; max-width: 540px; width: 100%; max-height: 90dvh; overflow-y: auto; padding: 24px; }
+  .modal h3 { margin-bottom: 14px; font-size: 22px; font-weight: 700; }
+  .modal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
   .toast {
-    position: fixed; bottom: 20px; right: 20px; background: var(--primary);
-    color: #fff; padding: 11px 16px; border-radius: 9px; font-size: 13px;
-    font-weight: 600; box-shadow: 0 4px 16px rgba(0,0,0,0.2);
-    z-index: 300; display: none;
+    position: fixed; bottom: calc(20px + var(--bottom-nav)); right: 20px; background: var(--text); color: #fff;
+    padding: 13px 18px; border-radius: 13px; font-weight: 550; z-index: 300; display: none; max-width: calc(100vw - 40px); overflow-wrap: anywhere;
   }
   .toast.show { display: block; }
-  /* ---- Mobile app tweaks ---- */
-  .topbar { padding-top: max(12px, env(safe-area-inset-top)); }
-  @media (max-width: 640px) {
-    .topbar { padding-left: 12px; padding-right: 12px; gap: 8px; }
-    .topbar h1 { font-size: 16px; }
-    .topbar p { display: none; }
-    .top-actions { width: 100%; }
-    .top-actions .btn { padding: 7px 10px; font-size: 12.5px; }
-    .nav-tabs { position: sticky; top: 0; z-index: 20; -webkit-overflow-scrolling: touch; }
-    .tab-btn { white-space: nowrap; }
-    input, select, textarea { font-size: 16px !important; } /* stop iOS zoom on focus */
-    .tbl-wrap { max-height: 60vh; }
+
+  @media (max-width: 1180px) { .grid-2 { grid-template-columns: 1fr; gap: 0; } }
+
+  /* ---- Tablet / phone shell ---- */
+  @media (max-width: 960px) {
+    :root { --bottom-nav: calc(64px + env(safe-area-inset-bottom)); }
+    .main { margin-left: 0; padding-bottom: var(--bottom-nav); }
+    .topbar { background: var(--deep); color: #fff; padding: calc(10px + env(safe-area-inset-top)) 16px 10px; }
+    .topbar img { display: block; width: 38px; height: 38px; border-radius: 10px; box-shadow: 0 0 0 1px rgba(255,255,255,.2); }
+    .topbar h1 { font-size: 21px; }
+    .month select { background: rgba(255,255,255,.12); border-color: transparent; color: #fff; padding: 6px 8px 6px 36px; }
+    .month select option { color: var(--text); }
+    .container { padding: 14px 16px 24px; }
+    .bottom {
+      display: flex; position: fixed; inset: auto 0 0; z-index: 100; background: #fff;
+      border-top: 1px solid var(--border); padding-bottom: env(safe-area-inset-bottom);
+    }
+    .bottom .nav-item {
+      flex: 1; min-height: 63px; border: 0; background: none; color: var(--muted); cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 13px; font-weight: 550;
+    }
+    .bottom .i { width: 22px; height: 22px; }
+    .bottom .active { color: var(--primary); font-weight: 700; }
+    .bottom .active .i { background: var(--good-bg); border-radius: 99px; width: 48px; height: 28px; padding: 3px 0; }
+    .side {
+      inset: auto 0 0; width: auto; max-height: 88dvh; border-radius: 22px 22px 0 0;
+      padding-bottom: calc(18px + env(safe-area-inset-bottom)); visibility: hidden; transform: translateY(100%);
+      transition: transform .22s ease-out, visibility 0s .22s; z-index: 150;
+    }
+    body.menu .side { visibility: visible; transform: none; transition: transform .22s ease-out; }
+    body.menu .scrim { display: block; position: fixed; inset: 0; background: rgba(8,30,24,.55); z-index: 140; }
+    body.menu { overflow: hidden; }
   }
-  #installBtn { display: none; }
+  @media (max-width: 760px) {
+    .hero { grid-template-columns: 1fr; padding: 22px 20px 20px; gap: 20px; border-radius: 20px; }
+    .kpi-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .kpi-card { padding: 13px 15px; }
+    .kpi-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .kpi-val { font-size: 24px; }
+    .panel { padding: 18px 16px; }
+    .form-row { grid-template-columns: 1fr 1fr; }
+    .form-row .wide, .form-row .fg:last-child { grid-column: 1 / -1; }
+    .tools { width: 100%; }
+    .tools .field:not(.money) { flex: 1 1 130px; }
+    .tools .money { width: 104px; }
+    .tbl-wrap { margin: 0 -16px -18px; max-height: none; }
+
+    /* entries read as a list: name + amount, then details */
+    .tx thead, .stack thead { display: none; }
+    .tx, .tx tbody, .stack, .stack tbody { display: block; }
+    .tx tr { display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--border); }
+    .tx td, .stack td { border: 0; padding: 0 !important; background: none !important; text-align: left; }
+    .tx .c-main { order: 1; flex: 1 1 0; font-size: 17px; overflow-wrap: anywhere; }
+    .tx tr:not(.tot-row):not(.none)::after { content: ""; order: 3; flex-basis: 100%; }
+    .tx .c-amt { order: 2; margin-left: auto; font-size: 17px; text-align: right; }
+    .tx .c-date, .tx .c-meta { order: 4; font-size: 14.5px; color: var(--muted); }
+    .tx .c-act { order: 5; margin-left: auto; margin-right: -8px; }
+    .tx .c-month, .tx .nil, .tx td:empty, .stack td:empty { display: none; }
+    .tx .c-meta .badge { background: none; padding: 0; color: inherit; font-size: inherit; font-weight: inherit; white-space: normal; }
+    .tx tr.tot-row, .stack tr.tot-row { background: var(--soft); border-bottom: 0; }
+    .tx tr.tot-row { justify-content: space-between; padding-block: 13px; }
+    tr.tot-row td { position: static; }
+    .tx tr.none td { flex: 1; text-align: center; }
+
+    .stack tr { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 12px; padding: 13px 16px; border-bottom: 1px solid var(--border); }
+    .stack td::before { content: attr(data-l); display: block; font-size: 13.5px; font-weight: 400; color: var(--muted); }
+    .stack .s-name { grid-column: 1 / 3; grid-row: 1; font-size: 17px; overflow-wrap: anywhere; }
+    .stack .s-stat { grid-column: 3; grid-row: 1; text-align: right; }
+    .stack .s-name::before, .stack .s-stat::before { content: none; }
+    .stack .s-wide { grid-column: 1 / -1; }
+    .stack .s-wide::before { content: none; }
+    .stack .cat-lim-inp { width: 100%; text-align: left; }
+    .stack .btn { width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
+<!-- Icons: Lucide (ISC licence) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M8 2v3" /> <path d="M16 2v3" /> <rect x="3" y="3" width="18" height="18" rx="2" /> <path d="M3 9h18" /></symbol>
+  <symbol id="i-coffee" viewBox="0 0 24 24"><path d="M10 2v2" /> <path d="M14 2v2" /> <path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1" /> <path d="M6 2v2" /></symbol>
+  <symbol id="i-database-backup" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3" /> <path d="M3 12a9 3 0 0 0 5 2.69" /> <path d="M21 9.3V5" /> <path d="M3 5v14a9 3 0 0 0 6.47 2.88" /> <path d="M12 12v4h4" /> <path d="M13 20a5 5 0 0 0 9-3 4.5 4.5 0 0 0-4.5-4.5c-1.33 0-2.54.54-3.41 1.41L12 16" /></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 15V3" /> <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /> <path d="m7 10 5 5 5-5" /></symbol>
+  <symbol id="i-ellipsis" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1" /> <circle cx="19" cy="12" r="1" /> <circle cx="5" cy="12" r="1" /></symbol>
+  <symbol id="i-file-spreadsheet" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M8 13h2" /> <path d="M14 13h2" /> <path d="M8 17h2" /> <path d="M14 17h2" /></symbol>
+  <symbol id="i-handshake" viewBox="0 0 24 24"><path d="m11 17 2 2a1 1 0 1 0 3-3" /> <path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4" /> <path d="m21 3 1 11h-2" /> <path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3" /> <path d="M3 4h8" /></symbol>
+  <symbol id="i-house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></symbol>
+  <symbol id="i-log-out" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5" /> <path d="M21 12H9" /> <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></symbol>
+  <symbol id="i-package-search" viewBox="0 0 24 24"><path d="M12 22V12" /> <path d="M20.27 18.27 22 20" /> <path d="M21 10.498V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.729l7 4a2 2 0 0 0 2 .001l.98-.559" /> <path d="M3.29 7 12 12l8.71-5" /> <path d="m7.5 4.27 8.997 5.148" /> <circle cx="18.5" cy="16.5" r="2.5" /></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /> <path d="m15 5 4 4" /></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /> <path d="M12 5v14" /></symbol>
+  <symbol id="i-receipt-text" viewBox="0 0 24 24"><path d="M13 16H8" /> <path d="M14 8H8" /> <path d="M16 12H8" /> <path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z" /></symbol>
+  <symbol id="i-rotate-ccw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /> <path d="M3 3v5h5" /></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" /> <path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7" /> <path d="M7 3v4a1 1 0 0 0 1 1h7" /></symbol>
+  <symbol id="i-shopping-basket" viewBox="0 0 24 24"><path d="m15 11-1 9" /> <path d="m19 11-4-7" /> <path d="M2 11h20" /> <path d="m3.5 11 1.6 7.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6l1.7-7.4" /> <path d="M4.5 15.5h15" /> <path d="m5 11 4-7" /> <path d="m9 11 1 9" /></symbol>
+  <symbol id="i-smartphone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2" ry="2" /> <path d="M12 18h.01" /></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <circle cx="12" cy="12" r="6" /> <circle cx="12" cy="12" r="2" /></symbol>
+  <symbol id="i-trash-2" viewBox="0 0 24 24"><path d="M10 11v6" /> <path d="M14 11v6" /> <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /> <path d="M3 6h18" /> <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></symbol>
+</svg>
 
-<div class="topbar">
+<div class="scrim" onclick="closeMenu()"></div>
+<nav class="side" id="sideNav" aria-label="Menu">
   <div class="brand">
-    <div class="brand-badge">₹</div>
-    <div>
-      <h1>Kharcha & Len-Den Manager</h1>
-      <p>Cloud App • Auto-Backup & Excel Report</p>
-    </div>
+    <img src="/static/logo.svg?v=2" alt="">
+    <div><strong>Kharcha</strong><span>&amp; Len-Den</span></div>
   </div>
-  <div class="top-actions">
-    <div class="filter-box">
-      <label for="globalMonth">Month:</label>
-      <select id="globalMonth" onchange="onGlobalMonthChange()"></select>
-    </div>
-    <a class="btn btn-light" href="/api/export/excel">📊 Excel Report (.xlsx)</a>
-    <button class="btn btn-success" onclick="triggerManualBackup()">💾 Backup Now</button>
-    <button class="btn btn-light" id="installBtn" onclick="installApp()">📲 Install App</button>
-    <a class="btn btn-outline" href="/logout" title="Logout">⏻ Logout</a>
+  <button class="nav-item tab-btn active" data-tab="dashboard" onclick="switchTab('dashboard')"><svg class="i" aria-hidden="true"><use href="#i-house"/></svg>Dashboard</button>
+  <button class="nav-item tab-btn" data-tab="expense" onclick="switchTab('expense')"><svg class="i" aria-hidden="true"><use href="#i-receipt-text"/></svg>Bills &amp; Fixed</button>
+  <button class="nav-item tab-btn" data-tab="daily" onclick="switchTab('daily')"><svg class="i" aria-hidden="true"><use href="#i-coffee"/></svg>Daily Kharcha</button>
+  <button class="nav-item tab-btn" data-tab="grocery" onclick="switchTab('grocery')"><svg class="i" aria-hidden="true"><use href="#i-shopping-basket"/></svg>Grocery List</button>
+  <button class="nav-item tab-btn" data-tab="gsummary" onclick="switchTab('gsummary')"><svg class="i" aria-hidden="true"><use href="#i-package-search"/></svg>Grocery Summary</button>
+  <button class="nav-item tab-btn" data-tab="budget" onclick="switchTab('budget')"><svg class="i" aria-hidden="true"><use href="#i-target"/></svg>Monthly Budget</button>
+  <button class="nav-item tab-btn" data-tab="lenden" onclick="switchTab('lenden')"><svg class="i" aria-hidden="true"><use href="#i-handshake"/></svg>Len-Den (Udhar)</button>
+  <button class="nav-item tab-btn" data-tab="dba" onclick="switchTab('dba')"><svg class="i" aria-hidden="true"><use href="#i-database-backup"/></svg>Lists &amp; Backup</button>
+  <hr>
+  <a class="nav-item" href="/api/export/excel"><svg class="i" aria-hidden="true"><use href="#i-file-spreadsheet"/></svg>Excel report</a>
+  <button class="nav-item" onclick="closeMenu(); triggerManualBackup()"><svg class="i" aria-hidden="true"><use href="#i-save"/></svg>Backup now</button>
+  <button class="nav-item" id="installBtn" onclick="installApp()"><svg class="i" aria-hidden="true"><use href="#i-smartphone"/></svg>Install app</button>
+  <a class="nav-item" href="/logout"><svg class="i" aria-hidden="true"><use href="#i-log-out"/></svg>Logout</a>
+</nav>
+
+<div class="main">
+<header class="topbar">
+  <img src="/static/logo.svg?v=2" alt="">
+  <h1 id="pageTitle">Dashboard</h1>
+  <div class="month">
+    <svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg>
+    <select id="globalMonth" aria-label="Month" onchange="onGlobalMonthChange()"></select>
   </div>
-</div>
+</header>
 
-<div class="nav-tabs">
-  <button class="tab-btn active" data-tab="dashboard" onclick="switchTab('dashboard')">📈 Dashboard</button>
-  <button class="tab-btn" data-tab="expense" onclick="switchTab('expense')">🧾 Expense Log (Bills)</button>
-  <button class="tab-btn" data-tab="daily" onclick="switchTab('daily')">☕ Daily Kharcha</button>
-  <button class="tab-btn" data-tab="grocery" onclick="switchTab('grocery')">🛒 Grocery List</button>
-  <button class="tab-btn" data-tab="gsummary" onclick="switchTab('gsummary')">📦 Grocery Item Summary</button>
-  <button class="tab-btn" data-tab="budget" onclick="switchTab('budget')">🎯 Monthly Budget</button>
-  <button class="tab-btn" data-tab="lenden" onclick="switchTab('lenden')">🤝 Len-Den (Udhar)</button>
-  <button class="tab-btn" data-tab="dba" onclick="switchTab('dba')">🛡️ Lists & Backup/Restore</button>
-</div>
-
-<div class="container">
+<main class="container">
 
   <!-- 1. DASHBOARD VIEW -->
   <div id="view-dashboard" class="view active">
+    <section class="hero">
+      <div id="dashHero"></div>
+      <div class="quick">
+        <button onclick="quickAdd('daily','dkItem')"><svg class="i" aria-hidden="true"><use href="#i-coffee"/></svg>Daily kharcha</button>
+        <button onclick="quickAdd('grocery','grItem')"><svg class="i" aria-hidden="true"><use href="#i-shopping-basket"/></svg>Grocery</button>
+        <button onclick="quickAdd('expense','expDesc')"><svg class="i" aria-hidden="true"><use href="#i-receipt-text"/></svg>Bill / EMI</button>
+        <button onclick="quickAdd('lenden','ldPerson')"><svg class="i" aria-hidden="true"><use href="#i-handshake"/></svg>Udhar</button>
+      </div>
+    </section>
+
     <div class="kpi-grid" id="dashKpis"></div>
 
     <div class="grid-2">
-      <div class="panel">
-        <div class="panel-hdr">
-          <h2 id="dashCatTitle">Category-wise Expense Breakdown</h2>
-          <span class="badge b-green" id="dashFilterBadge">All Months</span>
-        </div>
-        <div class="tbl-wrap">
-          <table>
-            <thead>
-              <tr><th>Category</th><th class="num">Total Spent (₹)</th><th class="num">% Share</th><th class="ctr">Paid Entries</th></tr>
-            </thead>
-            <tbody id="dashCatBody"></tbody>
-          </table>
-        </div>
-      </div>
-
       <div>
-        <div class="panel">
-          <div class="panel-hdr"><h2>Category Share Visual</h2></div>
-          <div id="donutContainer" style="display:flex;align-items:center;justify-content:center;min-height:230px;"></div>
-        </div>
-
-        <div class="panel">
-          <div class="panel-hdr"><h2>Expense Source Split (3 Sheets Combined)</h2></div>
+        <section class="panel">
+          <div class="panel-hdr"><h2>Kis cheez pe kitna</h2><span class="badge b-grey" id="dashFilterBadge">All Months</span></div>
+          <div id="dashCats"></div>
+        </section>
+        <section class="panel">
+          <div class="panel-hdr"><h2>Udhar ka hisaab</h2><button class="btn btn-light btn-sm" onclick="switchTab('lenden')">Sab dekhein</button></div>
           <div class="tbl-wrap">
-            <table>
-              <thead>
-                <tr><th>Source Sheet</th><th class="num">Spent (₹)</th><th class="num">% Share</th><th class="ctr">Entries</th></tr>
-              </thead>
-              <tbody id="dashSourceBody"></tbody>
+            <table class="stack">
+              <thead><tr><th>Person</th><th class="num">Diya</th><th class="num">Wapas mila</th><th class="num">Net balance</th><th class="ctr">Status</th></tr></thead>
+              <tbody id="dashUdharBody"></tbody>
             </table>
           </div>
-        </div>
+        </section>
       </div>
-    </div>
-
-    <div class="grid-2">
-      <div class="panel">
-        <div class="panel-hdr"><h2>Monthly Spending Trend (All Months)</h2></div>
-        <div id="monthlyChartContainer" style="min-height:210px;"></div>
-        <div class="tbl-wrap" style="margin-top:10px;">
-          <table>
-            <thead>
-              <tr><th>Month</th><th class="num">Total Spend (₹)</th><th class="num">% Share</th><th class="ctr">Paid Entries</th></tr>
-            </thead>
-            <tbody id="dashMonthBody"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-hdr">
-          <h2>Udhar / Len-Den Pending Summary</h2>
-          <button class="btn btn-udhar" onclick="switchTab('lenden')">+ Manage Udhar</button>
-        </div>
-        <div class="tbl-wrap">
-          <table>
-            <thead>
-              <tr><th class="udhar-th">Person</th><th class="udhar-th num">Diya (₹)</th><th class="udhar-th num">Wapas Mila</th><th class="udhar-th num">Net Balance</th><th class="udhar-th ctr">Status</th></tr>
-            </thead>
-            <tbody id="dashUdharBody"></tbody>
-          </table>
-        </div>
+      <div>
+        <section class="panel">
+          <div class="panel-hdr"><h2>Bills, daily aur grocery</h2></div>
+          <div id="dashSource"></div>
+        </section>
+        <section class="panel">
+          <div class="panel-hdr"><h2>Mahine ke hisaab se</h2></div>
+          <div id="monthlyChartContainer"></div>
+        </section>
+        <section class="panel">
+          <div class="panel-hdr"><h2>Haal ki entries</h2></div>
+          <div id="dashRecent"></div>
+        </section>
       </div>
     </div>
   </div>
 
   <!-- 2. EXPENSE LOG VIEW -->
   <div id="view-expense" class="view">
-    <div class="panel">
+    <section class="panel">
+      <div class="panel-hdr"><h2>Naya bill ya fixed kharcha</h2><p>Rent, bills, fees, EMI</p></div>
+      <form class="form-row" onsubmit="addExpense(event)">
+        <div class="fg"><label for="expDate">Date *</label><input type="date" id="expDate" required></div>
+        <div class="fg"><label for="expAmt">Amount (₹)</label><input type="number" step="0.01" id="expAmt" placeholder="Khaali = pending"></div>
+        <div class="fg"><label for="expCat">Category *</label><select id="expCat" required></select></div>
+        <div class="fg"><label for="expMode">Payment mode</label><select id="expMode"></select></div>
+        <div class="fg wide"><label for="expDesc">Details</label><input type="text" id="expDesc" placeholder="e.g., Monthly room rent"></div>
+        <div class="fg"><button type="submit" class="btn btn-primary"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Add entry</button></div>
+      </form>
+    </section>
+    <section class="panel">
       <div class="panel-hdr">
-        <h2>Expense Log — Rent, Bills, Fees, EMIs & Fixed Expenses</h2>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <input type="text" id="expSearch" placeholder="Search description..." oninput="renderExpenseLog()" style="padding:6px 10px;border:1px solid var(--border);border-radius:7px;font-size:13px;">
-          <select id="expCatFilter" onchange="renderExpenseLog()" style="padding:6px 10px;border:1px solid var(--border);border-radius:7px;font-size:13px;"></select>
+        <h2>Bills &amp; fixed entries</h2>
+        <div class="tools">
+          <input class="field" type="search" id="expSearch" aria-label="Search bills" placeholder="Search..." oninput="renderExpenseLog()">
+          <select class="field" id="expCatFilter" aria-label="Category filter" onchange="renderExpenseLog()"></select>
         </div>
       </div>
-
-      <form class="form-row" onsubmit="addExpense(event)">
-        <div class="fg"><label>Date *</label><input type="date" id="expDate" required></div>
-        <div class="fg"><label>Category *</label><select id="expCat" required></select></div>
-        <div class="fg"><label>Description / Details</label><input type="text" id="expDesc" placeholder="e.g., Monthly Room Rent"></div>
-        <div class="fg"><label>Payment Mode</label><select id="expMode"></select></div>
-        <div class="fg"><label>Amount (₹) (Empty = Planned)</label><input type="number" step="0.01" id="expAmt" placeholder="e.g., 5500"></div>
-        <div class="fg"><button type="submit" class="btn btn-primary" style="height:37px;justify-content:center;">+ Add Entry</button></div>
-      </form>
-
       <div class="tbl-wrap">
-        <table>
-          <thead>
-            <tr><th>Date</th><th>Month</th><th>Category</th><th>Description</th><th>Mode</th><th class="num">Amount (₹)</th><th class="ctr">Actions</th></tr>
-          </thead>
+        <table class="tx">
+          <thead><tr><th>Date</th><th>Month</th><th>Category</th><th>Details</th><th>Mode</th><th class="num">Amount</th><th></th></tr></thead>
           <tbody id="expTableBody"></tbody>
         </table>
       </div>
-    </div>
+    </section>
   </div>
 
   <!-- 3. DAILY KHARCHA VIEW -->
   <div id="view-daily" class="view">
-    <div class="kpi-grid" id="dailyKpis"></div>
-    <div class="panel">
-      <div class="panel-hdr">
-        <h2>Daily Kharcha — Roz ke Non-Grocery Kharche (Chai, Auto, Press, Medicine, Baby, etc.)</h2>
-        <input type="text" id="dkSearch" placeholder="Search daily kharcha..." oninput="renderDailyKharcha()" style="padding:6px 10px;border:1px solid var(--border);border-radius:7px;font-size:13px;">
-      </div>
-
+    <section class="panel">
+      <div class="panel-hdr"><h2>Naya daily kharcha</h2><p>Chai, auto, press, medicine, baby</p></div>
       <form class="form-row" onsubmit="addDaily(event)">
-        <div class="fg"><label>Date *</label><input type="date" id="dkDate" required></div>
-        <div class="fg">
-          <label>Daily Expense Item (Select or Type) *</label>
-          <input type="text" id="dkItem" list="dailyItemsList" placeholder="Select or type item..." oninput="onDailyItemInput()" required>
-          <datalist id="dailyItemsList"></datalist>
-        </div>
-        <div class="fg"><label>Mapped Category *</label><select id="dkCat" required></select></div>
-        <div class="fg"><label>Shop / Notes</label><input type="text" id="dkDesc" placeholder="e.g., Office canteen"></div>
-        <div class="fg"><label>Payment Mode</label><select id="dkMode"></select></div>
-        <div class="fg"><label>Amount (₹) *</label><input type="number" step="0.01" min="0.01" id="dkAmt" placeholder="e.g., 50" required></div>
-        <div class="fg"><button type="submit" class="btn btn-daily" style="height:37px;justify-content:center;">+ Add Daily Kharcha</button></div>
+        <div class="fg"><label for="dkItem">Kya liya *</label>
+          <input type="text" id="dkItem" list="dailyItemsList" placeholder="Select or type..." oninput="onDailyItemInput()" required>
+          <datalist id="dailyItemsList"></datalist></div>
+        <div class="fg"><label for="dkAmt">Amount (₹) *</label><input type="number" step="0.01" min="0.01" id="dkAmt" placeholder="e.g., 50" required></div>
+        <div class="fg"><label for="dkDate">Date *</label><input type="date" id="dkDate" required></div>
+        <div class="fg"><label for="dkMode">Payment mode</label><select id="dkMode"></select></div>
+        <div class="fg"><label for="dkCat">Category *</label><select id="dkCat" required></select></div>
+        <div class="fg"><label for="dkDesc">Shop / notes</label><input type="text" id="dkDesc" placeholder="e.g., Office canteen"></div>
+        <div class="fg"><button type="submit" class="btn btn-primary"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Add daily kharcha</button></div>
       </form>
-
+    </section>
+    <div class="kpi-grid" id="dailyKpis"></div>
+    <section class="panel">
+      <div class="panel-hdr"><h2>Daily entries</h2>
+        <div class="tools"><input class="field" type="search" id="dkSearch" aria-label="Search daily kharcha" placeholder="Search..." oninput="renderDailyKharcha()"></div>
+      </div>
       <div class="tbl-wrap">
-        <table>
-          <thead>
-            <tr><th class="daily-th">Date</th><th class="daily-th">Month</th><th class="daily-th">Daily Expense Item</th><th class="daily-th">Category</th><th class="daily-th">Notes</th><th class="daily-th">Mode</th><th class="daily-th num">Amount (₹)</th><th class="daily-th ctr">Actions</th></tr>
-          </thead>
+        <table class="tx">
+          <thead><tr><th>Date</th><th>Month</th><th>Item</th><th>Category</th><th>Notes</th><th>Mode</th><th class="num">Amount</th><th></th></tr></thead>
           <tbody id="dkTableBody"></tbody>
         </table>
       </div>
-    </div>
+    </section>
   </div>
 
   <!-- 4. GROCERY LIST VIEW -->
   <div id="view-grocery" class="view">
-    <div class="kpi-grid" id="grocKpis"></div>
-    <div class="panel">
-      <div class="panel-hdr">
-        <h2>Kitchen Grocery & Vegetable Purchase Log</h2>
-        <input type="text" id="grocSearch" placeholder="Search item or brand..." oninput="renderGroceryList()" style="padding:6px 10px;border:1px solid var(--border);border-radius:7px;font-size:13px;">
-      </div>
-
+    <section class="panel">
+      <div class="panel-hdr"><h2>Nayi grocery ya sabzi</h2><p>Unit aur category item se apne aap aate hain</p></div>
       <form class="form-row" onsubmit="addGrocery(event)">
-        <div class="fg"><label>Date *</label><input type="date" id="grDate" required></div>
-        <div class="fg">
-          <label>Kitchen / Veg Item (111 Items) *</label>
-          <input type="text" id="grItem" list="kitchenItemsList" placeholder="Select or type item..." oninput="onKitchenItemInput()" required>
-          <datalist id="kitchenItemsList"></datalist>
-        </div>
-        <div class="fg"><label>Quantity *</label><input type="number" step="0.01" min="0.01" id="grQty" placeholder="e.g., 5" oninput="updateGroceryRatePreview()" required></div>
-        <div class="fg"><label>Unit</label><select id="grUnit"></select></div>
-        <div class="fg"><label>Total Price (₹) *</label><input type="number" step="0.01" min="0.01" id="grPrice" placeholder="e.g., 265" oninput="updateGroceryRatePreview()" required></div>
-        <div class="fg"><label>Rate / Unit (Auto)</label><div class="auto-pill" id="grRatePreview">₹0.00</div></div>
-        <div class="fg"><label>Category</label><select id="grCat"></select></div>
-        <div class="fg"><label>Notes / Brand</label><input type="text" id="grNotes" placeholder="e.g., Aashirvaad"></div>
-        <div class="fg"><button type="submit" class="btn btn-success" style="height:37px;justify-content:center;">+ Add Grocery</button></div>
+        <div class="fg"><label for="grItem">Item *</label>
+          <input type="text" id="grItem" list="kitchenItemsList" placeholder="Select or type..." oninput="onKitchenItemInput()" required>
+          <datalist id="kitchenItemsList"></datalist></div>
+        <div class="fg"><label for="grPrice">Total price (₹) *</label><input type="number" step="0.01" min="0.01" id="grPrice" placeholder="e.g., 265" oninput="updateGroceryRatePreview()" required></div>
+        <div class="fg"><label for="grQty">Quantity *</label><input type="number" step="0.01" min="0.01" id="grQty" placeholder="e.g., 5" oninput="updateGroceryRatePreview()" required></div>
+        <div class="fg"><label for="grUnit">Unit</label><select id="grUnit"></select></div>
+        <div class="fg"><label for="grDate">Date *</label><input type="date" id="grDate" required></div>
+        <div class="fg"><label>Rate / unit (auto)</label><div class="auto-pill" id="grRatePreview">₹0.00</div></div>
+        <div class="fg"><label for="grCat">Category</label><select id="grCat"></select></div>
+        <div class="fg"><label for="grNotes">Brand / notes</label><input type="text" id="grNotes" placeholder="e.g., Aashirvaad"></div>
+        <div class="fg"><button type="submit" class="btn btn-primary"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Add grocery</button></div>
       </form>
-
+    </section>
+    <div class="kpi-grid" id="grocKpis"></div>
+    <section class="panel">
+      <div class="panel-hdr"><h2>Grocery entries</h2>
+        <div class="tools"><input class="field" type="search" id="grocSearch" aria-label="Search grocery" placeholder="Item ya brand..." oninput="renderGroceryList()"></div>
+      </div>
       <div class="tbl-wrap">
-        <table>
-          <thead>
-            <tr><th>Date</th><th>Month</th><th>Item Name</th><th class="num">Qty</th><th class="ctr">Unit</th><th class="num">Total Price (₹)</th><th class="num">Rate/Unit</th><th>Category</th><th>Notes / Brand</th><th class="ctr">Actions</th></tr>
-          </thead>
+        <table class="tx">
+          <thead><tr><th>Date</th><th>Month</th><th>Item</th><th class="num">Qty</th><th class="num">Rate / unit</th><th>Category</th><th>Brand / notes</th><th class="num">Total price</th><th></th></tr></thead>
           <tbody id="grTableBody"></tbody>
         </table>
       </div>
-    </div>
+    </section>
   </div>
 
   <!-- 5. GROCERY ITEM SUMMARY VIEW -->
   <div id="view-gsummary" class="view">
     <div class="kpi-grid" id="gsumKpis"></div>
-    <div class="panel">
-      <div class="panel-hdr">
-        <h2>Month-wise Kitchen Item Consumption Summary (Atta kg, Mustard Oil L, Sabzi kg, etc.)</h2>
-        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-          <label style="font-size:13px;font-weight:600;cursor:pointer;">
-            <input type="checkbox" id="gsumOnlyActive" checked onchange="renderGrocerySummary()"> Sirf kharide gaye items dikhayein (Qty &gt; 0)
-          </label>
-          <input type="text" id="gsumSearch" placeholder="Search item..." oninput="renderGrocerySummary()" style="padding:6px 10px;border:1px solid var(--border);border-radius:7px;font-size:13px;">
+    <section class="panel">
+      <div class="panel-hdr"><h2>Kaunsa saman kitna aaya</h2>
+        <div class="tools">
+          <label class="check"><input type="checkbox" id="gsumOnlyActive" checked onchange="renderGrocerySummary()"> Sirf kharide gaye items</label>
+          <input class="field" type="search" id="gsumSearch" aria-label="Search item" placeholder="Search item..." oninput="renderGrocerySummary()">
         </div>
       </div>
       <div class="tbl-wrap">
-        <table>
-          <thead>
-            <tr><th>Item Name (Saman)</th><th>Category</th><th class="ctr">Unit</th><th class="num">Selected Month Qty</th><th class="num">Selected Spend (₹)</th><th class="num">Avg Rate / Unit</th><th class="num">All-Time Qty</th><th class="num">All-Time Spend (₹)</th><th class="ctr">Entries</th></tr>
-          </thead>
+        <table class="stack">
+          <thead><tr><th>Item</th><th>Category</th><th class="num">Month qty</th><th class="num">Month spend</th><th class="num">Avg rate</th><th class="num">All-time qty</th><th class="num">All-time spend</th><th class="num">Entries</th></tr></thead>
           <tbody id="gsumTableBody"></tbody>
         </table>
       </div>
-    </div>
+    </section>
   </div>
 
   <!-- 6. MONTHLY BUDGET VIEW -->
   <div id="view-budget" class="view">
     <div class="kpi-grid" id="budKpis"></div>
-    <div class="panel">
-      <div class="panel-hdr">
-        <h2 id="budTitle">Monthly Budget vs Actual Tracker</h2>
-        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-          <div style="display:flex;align-items:center;gap:5px;">
-            <label style="font-size:12px;font-weight:700;">Salary (₹):</label>
-            <input type="number" id="budSalaryInput" style="width:115px;padding:6px 8px;border:1px solid var(--border);border-radius:7px;font-weight:700;">
-          </div>
-          <div style="display:flex;align-items:center;gap:5px;">
-            <label style="font-size:12px;font-weight:700;">Target Limit (₹):</label>
-            <input type="number" id="budLimitInput" style="width:115px;padding:6px 8px;border:1px solid var(--border);border-radius:7px;font-weight:700;">
-          </div>
-          <button class="btn btn-primary" onclick="saveBudgetSettings()">💾 Save Budget Limits</button>
+    <section class="panel">
+      <div class="panel-hdr"><h2 id="budTitle">Budget aur actual</h2>
+        <div class="tools">
+          <label class="hint" for="budSalaryInput">Salary ₹</label><input class="field money" type="number" id="budSalaryInput">
+          <label class="hint" for="budLimitInput">Limit ₹</label><input class="field money" type="number" id="budLimitInput">
+          <button class="btn btn-primary" onclick="saveBudgetSettings()"><svg class="i" aria-hidden="true"><use href="#i-save"/></svg>Save budget</button>
         </div>
       </div>
       <div class="tbl-wrap">
-        <table>
-          <thead>
-            <tr><th>Category</th><th class="num">Budget Limit (₹)</th><th class="num">Actual Spent (₹)</th><th class="num">Remaining (₹)</th><th style="width:150px;">% Used</th><th class="ctr">Status</th></tr>
-          </thead>
+        <table class="stack">
+          <thead><tr><th>Category</th><th class="num">Budget limit</th><th class="num">Spent</th><th class="num">Remaining</th><th style="width:170px">Used</th><th class="ctr">Status</th></tr></thead>
           <tbody id="budTableBody"></tbody>
         </table>
       </div>
-    </div>
+    </section>
   </div>
 
   <!-- 7. LEN-DEN (UDHAR) VIEW -->
   <div id="view-lenden" class="view">
     <div class="kpi-grid" id="ldKpis"></div>
-    <div class="panel">
-      <div class="panel-hdr"><h2>Person-wise Udhar Net Balance Summary</h2></div>
-      <div class="tbl-wrap" style="margin-bottom:18px;">
-        <table>
-          <thead>
-            <tr><th class="udhar-th">Person Name</th><th class="udhar-th num">Total Diya (₹)</th><th class="udhar-th num">Wapas Mila (₹)</th><th class="udhar-th num">Total Liya (₹)</th><th class="udhar-th num">Wapas Diya (₹)</th><th class="udhar-th num">Net Balance (₹)</th><th class="udhar-th ctr">Status</th></tr>
-          </thead>
+    <section class="panel">
+      <div class="panel-hdr"><h2>Kis se kitna lena-dena</h2></div>
+      <div class="tbl-wrap">
+        <table class="stack">
+          <thead><tr><th>Person</th><th class="num">Diya</th><th class="num">Wapas mila</th><th class="num">Liya</th><th class="num">Wapas diya</th><th class="num">Net balance</th><th class="ctr">Status</th></tr></thead>
           <tbody id="ldSummaryBody"></tbody>
         </table>
       </div>
-
-      <div class="panel-hdr"><h2>Add New Len-Den Transaction</h2></div>
+    </section>
+    <section class="panel">
+      <div class="panel-hdr"><h2>Naya len-den</h2></div>
       <form class="form-row" onsubmit="addLenDen(event)">
-        <div class="fg"><label>Date *</label><input type="date" id="ldDate" required></div>
-        <div class="fg">
-          <label>Person Name *</label>
-          <input type="text" id="ldPerson" list="peopleDatalist" placeholder="e.g., Navneet, PAPA" required>
-          <datalist id="peopleDatalist"></datalist>
-        </div>
-        <div class="fg"><label>Transaction Type *</label><select id="ldType" required></select></div>
-        <div class="fg"><label>Amount (₹) *</label><input type="number" step="0.01" min="0.01" id="ldAmt" placeholder="e.g., 1000" required></div>
-        <div class="fg"><label>Payment Mode</label><select id="ldMode"></select></div>
-        <div class="fg"><label>Expected Return Date</label><input type="date" id="ldRetDate"></div>
-        <div class="fg"><label>Notes</label><input type="text" id="ldNotes" placeholder="Reason / remarks"></div>
-        <div class="fg"><button type="submit" class="btn btn-udhar" style="height:37px;justify-content:center;">+ Add Udhar</button></div>
+        <div class="fg"><label for="ldPerson">Person *</label>
+          <input type="text" id="ldPerson" list="peopleDatalist" placeholder="Naam likhein" required>
+          <datalist id="peopleDatalist"></datalist></div>
+        <div class="fg"><label for="ldAmt">Amount (₹) *</label><input type="number" step="0.01" min="0.01" id="ldAmt" placeholder="e.g., 1000" required></div>
+        <div class="fg"><label for="ldType">Type *</label><select id="ldType" required></select></div>
+        <div class="fg"><label for="ldMode">Payment mode</label><select id="ldMode"></select></div>
+        <div class="fg"><label for="ldDate">Date *</label><input type="date" id="ldDate" required></div>
+        <div class="fg"><label for="ldRetDate">Kab wapas aayega</label><input type="date" id="ldRetDate"></div>
+        <div class="fg wide"><label for="ldNotes">Notes</label><input type="text" id="ldNotes" placeholder="Kis liye"></div>
+        <div class="fg"><button type="submit" class="btn btn-primary"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Add udhar</button></div>
       </form>
-
+    </section>
+    <section class="panel">
+      <div class="panel-hdr"><h2>Len-den entries</h2><p>Saare mahine</p></div>
       <div class="tbl-wrap">
-        <table>
-          <thead>
-            <tr><th class="udhar-th">Date</th><th class="udhar-th">Person Name</th><th class="udhar-th">Type</th><th class="udhar-th num">Amount (₹)</th><th class="udhar-th">Mode</th><th class="udhar-th">Return Date</th><th class="udhar-th">Notes</th><th class="udhar-th ctr">Actions</th></tr>
-          </thead>
+        <table class="tx">
+          <thead><tr><th>Date</th><th>Person</th><th>Type</th><th>Mode</th><th>Return date</th><th>Notes</th><th class="num">Amount</th><th></th></tr></thead>
           <tbody id="ldTxBody"></tbody>
         </table>
       </div>
-    </div>
+    </section>
   </div>
 
   <!-- 8. LISTS & BACKUP / RESTORE (DBA) VIEW -->
   <div id="view-dba" class="view">
     <div class="grid-2">
-      <div class="panel">
-        <div class="panel-hdr"><h2>🛡️ Database Health, Backup & Disaster Recovery</h2></div>
-        <div id="dbHealthBox" style="background:#F0F7F5;border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:14px;font-size:13px;"></div>
-        <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px;">
-          <button class="btn btn-success" onclick="triggerManualBackup()">💾 Create Manual Backup Now</button>
-          <a class="btn btn-primary" href="/api/export/json">⬇️ Download JSON Backup</a>
-          <a class="btn btn-light" href="/api/export/excel">📊 Download Full Excel (.xlsx)</a>
+      <section class="panel">
+        <div class="panel-hdr"><h2>Backup aur restore</h2></div>
+        <div id="dbHealthBox" class="box"></div>
+        <div class="tools" style="margin-bottom:18px">
+          <button class="btn btn-primary" onclick="triggerManualBackup()"><svg class="i" aria-hidden="true"><use href="#i-save"/></svg>Backup now</button>
+          <a class="btn btn-light" href="/api/export/json"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>JSON backup</a>
+          <a class="btn btn-light" href="/api/export/excel"><svg class="i" aria-hidden="true"><use href="#i-file-spreadsheet"/></svg>Excel report</a>
         </div>
-
-        <div style="background:#FFFDF0;border:1px solid #E5D9A8;border-radius:8px;padding:12px;">
-          <strong style="font-size:13.5px;color:var(--primary);display:block;margin-bottom:6px;">🔄 Restore Data from Backup File (.json / .db / .xlsx)</strong>
-          <p style="font-size:12px;color:var(--muted);margin-bottom:8px;">Agar kabhi laptop ya software corrupt ho jaye, toh yahan se apni purani backup JSON, SQLite `.db`, ya Excel `.xlsx` file upload karke 1 click mein poora data wapas restore kar sakte hain.</p>
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-            <input type="file" id="restoreFileInput" accept=".json,.db,.xlsx" style="font-size:12.5px;">
-            <button class="btn btn-udhar" onclick="uploadAndRestore()">Restore Selected File</button>
+        <div class="box" style="margin-bottom:0">
+          <strong>Purani file se data wapas laayein</strong>
+          <p class="hint">Backup ki .json, .db ya Excel .xlsx file chunein, poora data wapas aa jayega.</p>
+          <div class="tools">
+            <input type="file" id="restoreFileInput" aria-label="Backup file" accept=".json,.db,.xlsx" style="max-width:100%;font-size:15px">
+            <button class="btn btn-light" onclick="uploadAndRestore()"><svg class="i" aria-hidden="true"><use href="#i-rotate-ccw"/></svg>Restore file</button>
           </div>
         </div>
-      </div>
+      </section>
 
-      <div class="panel">
-        <div class="panel-hdr"><h2>➕ Add New Items to Master Dropdowns (Lists)</h2></div>
+      <section class="panel">
+        <div class="panel-hdr"><h2>Lists mein naya item</h2></div>
         <form class="form-row" onsubmit="addMasterItem(event, 'category')">
-          <div class="fg"><label>New Expense Category</label><input type="text" id="newCatName" placeholder="e.g., Car EMI / Gym" required></div>
-          <div class="fg"><label>Monthly Limit (₹)</label><input type="number" id="newCatLimit" value="0"></div>
-          <div class="fg"><button type="submit" class="btn btn-primary">+ Add Category</button></div>
+          <div class="fg"><label for="newCatName">Expense category</label><input type="text" id="newCatName" placeholder="e.g., Gym" required></div>
+          <div class="fg"><label for="newCatLimit">Monthly limit (₹)</label><input type="number" id="newCatLimit" value="0"></div>
+          <div class="fg"><button type="submit" class="btn btn-light"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Add category</button></div>
         </form>
-
         <form class="form-row" onsubmit="addMasterItem(event, 'kitchen')">
-          <div class="fg"><label>New Kitchen / Veg Item</label><input type="text" id="newKitName" placeholder="e.g., Olive Oil / Kiwi" required></div>
-          <div class="fg"><label>Grocery Category</label><select id="newKitCat"></select></div>
-          <div class="fg"><label>Standard Unit</label><select id="newKitUnit"></select></div>
-          <div class="fg"><button type="submit" class="btn btn-success">+ Add Kitchen Item</button></div>
+          <div class="fg wide"><label for="newKitName">Kitchen / sabzi item</label><input type="text" id="newKitName" placeholder="e.g., Olive oil" required></div>
+          <div class="fg"><label for="newKitCat">Grocery category</label><select id="newKitCat"></select></div>
+          <div class="fg"><label for="newKitUnit">Unit</label><select id="newKitUnit"></select></div>
+          <div class="fg"><button type="submit" class="btn btn-light"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Add kitchen item</button></div>
         </form>
-
         <form class="form-row" onsubmit="addMasterItem(event, 'daily')">
-          <div class="fg"><label>New Daily Kharcha Item</label><input type="text" id="newDailyName" placeholder="e.g., Car Wash / Newspaper" required></div>
-          <div class="fg"><label>Mapped Category</label><select id="newDailyCat"></select></div>
-          <div class="fg"><button type="submit" class="btn btn-daily">+ Add Daily Item</button></div>
+          <div class="fg"><label for="newDailyName">Daily kharcha item</label><input type="text" id="newDailyName" placeholder="e.g., Newspaper" required></div>
+          <div class="fg"><label for="newDailyCat">Category</label><select id="newDailyCat"></select></div>
+          <div class="fg"><button type="submit" class="btn btn-light"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Add daily item</button></div>
         </form>
-      </div>
+      </section>
     </div>
 
-    <div class="panel">
-      <div class="panel-hdr">
-        <h2>📜 Automatic & Manual Backup Snapshots (1-Click Restore)</h2>
-        <span style="font-size:12px;color:var(--muted);">Har save/edit par automatic backup banta hai</span>
-      </div>
+    <section class="panel">
+      <div class="panel-hdr"><h2>Saare backups</h2><p>Har save aur edit par apne aap banta hai</p></div>
       <div class="tbl-wrap">
-        <table>
-          <thead>
-            <tr><th>Backup File Name</th><th>Created At</th><th>Type</th><th class="ctr">Exp / Daily / Groc / UD</th><th class="num">Total Spend (₹)</th><th class="num">Size</th><th class="ctr">Restore</th></tr>
-          </thead>
+        <table class="stack">
+          <thead><tr><th>Backup</th><th>Created</th><th>Type</th><th class="ctr">Bills / Daily / Groc / Udhar</th><th class="num">Total spend</th><th class="num">Size</th><th></th></tr></thead>
           <tbody id="backupsTableBody"></tbody>
         </table>
       </div>
-    </div>
+    </section>
   </div>
 
+</main>
 </div>
+
+<nav class="bottom" aria-label="Main">
+  <button class="nav-item tab-btn active" data-tab="dashboard" onclick="switchTab('dashboard')"><svg class="i" aria-hidden="true"><use href="#i-house"/></svg>Home</button>
+  <button class="nav-item tab-btn" data-tab="daily" onclick="switchTab('daily')"><svg class="i" aria-hidden="true"><use href="#i-coffee"/></svg>Daily</button>
+  <button class="nav-item tab-btn" data-tab="grocery" onclick="switchTab('grocery')"><svg class="i" aria-hidden="true"><use href="#i-shopping-basket"/></svg>Grocery</button>
+  <button class="nav-item tab-btn" data-tab="expense" onclick="switchTab('expense')"><svg class="i" aria-hidden="true"><use href="#i-receipt-text"/></svg>Bills</button>
+  <button class="nav-item tab-btn" data-tab="lenden" onclick="switchTab('lenden')"><svg class="i" aria-hidden="true"><use href="#i-handshake"/></svg>Udhar</button>
+  <button class="nav-item" id="moreBtn" aria-controls="sideNav" aria-expanded="false" onclick="openMenu()"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg>More</button>
+</nav>
 
 <!-- Universal Edit Modal -->
 <div class="modal-backdrop" id="editModal">
-  <div class="modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
     <h3 id="editModalTitle">Edit Record</h3>
     <div id="editModalFields" class="modal-grid"></div>
     <div class="modal-actions">
-      <button class="btn btn-edit" onclick="closeEditModal()">Cancel</button>
-      <button class="btn btn-primary" onclick="submitEditModal()">Save Changes</button>
+      <button class="btn btn-light" onclick="closeEditModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="submitEditModal()">Save changes</button>
     </div>
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status"></div>
 
 <script>
 let STATE = null;
 let SELECTED_MONTH = "Dec-2026";
 let EDIT_CTX = null;
 
-const INR = (n) => "₹" + Math.round(Number(n || 0)).toLocaleString("en-IN");
+const INR = (n) => { const v = Math.round(Number(n || 0)); return (v < 0 ? "-₹" : "₹") + Math.abs(v).toLocaleString("en-IN"); };
+const entries = (n) => `${n} ${n === 1 ? "entry" : "entries"}`;
 const INR2 = (n) => "₹" + Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const TODAY = () => new Date().toISOString().slice(0, 10);
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const icon = (name) => `<svg class="i" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const dmy = (d) => { const [y, m, dd] = String(d || "").split("-"); return MON[m - 1] ? `${Number(dd)} ${MON[m - 1]} ${y}` : esc(d); };
+const monthOf = (d) => { const [y, m] = String(d || "").split("-"); return `${MON[m - 1]}-${y}`; };
+const udharBadge = (status) => `<span class="badge ${status === "Lena Hai" ? "b-green" : (status === "Dena Hai" ? "b-red" : "b-grey")}">${status}</span>`;
+const note = (v) => `<td class="c-meta${v ? "" : " nil"}">${v ? esc(v) : "-"}</td>`;
+const emptyRow = (cols, msg) => `<tr class="none"><td colspan="${cols}"><p class="empty">${msg}</p></td></tr>`;
+const rowActions = (kind, r, name) => `<td class="c-act num"><button class="icon-btn" title="Edit" aria-label="Edit ${esc(name)}" onclick="openEditModal('${kind}', ${r.id})">${icon("pencil")}</button><button class="icon-btn del" title="Delete" aria-label="Delete ${esc(name)}" onclick="deleteRow('${kind}', ${r.id})">${icon("trash-2")}</button></td>`;
 
 function showToast(msg) {
   const t = document.getElementById("toast");
@@ -718,10 +770,53 @@ function onGlobalMonthChange() {
   renderAll();
 }
 
+const TAB_TITLES = {
+  dashboard: "Dashboard", expense: "Bills & Fixed", daily: "Daily Kharcha", grocery: "Grocery List",
+  gsummary: "Grocery Summary", budget: "Monthly Budget", lenden: "Len-Den (Udhar)", dba: "Lists & Backup",
+};
+
 function switchTab(tabName) {
-  document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+  document.querySelectorAll(".tab-btn").forEach(b => {
+    const on = b.dataset.tab === tabName;
+    b.classList.toggle("active", on);
+    if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  });
   document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + tabName));
+  // Pages that only live in the phone menu light up "More"
+  document.getElementById("moreBtn").classList.toggle("active", !document.querySelector(`.bottom [data-tab="${tabName}"]`));
+  document.getElementById("pageTitle").textContent = TAB_TITLES[tabName];
+  closeMenu();
+  window.scrollTo(0, 0);
 }
+
+function quickAdd(tabName, inputId) {
+  switchTab(tabName);
+  document.getElementById(inputId).focus();
+}
+
+function openMenu() {
+  document.body.classList.add("menu");
+  document.getElementById("moreBtn").setAttribute("aria-expanded", "true");
+}
+function closeMenu() {
+  document.body.classList.remove("menu");
+  document.getElementById("moreBtn").setAttribute("aria-expanded", "false");
+}
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  closeMenu();
+  closeEditModal();
+});
+
+// On phones, tables with class "stack" turn into cards: each cell carries its column name
+new MutationObserver(() => {
+  document.querySelectorAll(".stack tbody td:not([data-l])").forEach(td => {
+    let col = 0;
+    for (let p = td.previousElementSibling; p; p = p.previousElementSibling) col += p.colSpan;
+    const th = td.closest("table").rows[0].cells[col];
+    td.dataset.l = th ? th.textContent : "";
+  });
+}).observe(document.querySelector(".container"), { childList: true, subtree: true });
 
 function renderAll() {
   renderDashboard();
@@ -771,130 +866,101 @@ function renderDashboard() {
   const totMila = udharRows.reduce((s, r) => s + r.wapas_mila, 0);
   const netReceive = udharRows.filter(r => r.net > 0).reduce((s, r) => s + r.net, 0);
   const netPay = udharRows.filter(r => r.net < 0).reduce((s, r) => s + Math.abs(r.net), 0);
+  const pctOf = (v, tot) => tot > 0 ? ((v / tot) * 100).toFixed(1) + "%" : "0.0%";
+
+  // Hero: spend of the selected month against the monthly limit
+  const limit = Number(STATE.settings.monthly_budget_limit || 0);
+  let meter = `<p class="note">Bills, daily aur grocery milakar</p>`;
+  if (m !== "All" && limit > 0) {
+    const used = Math.round((selTotal / limit) * 100);
+    const left = limit - selTotal;
+    meter = `
+      <div class="meter ${left < 0 ? "over" : ""}"><i style="width:${Math.min(100, used)}%"></i></div>
+      <p class="note">${left < 0
+        ? `${INR(limit)} ki limit se <strong>${INR(-left)} zyada</strong>`
+        : `${INR(limit)} ki limit mein <strong>${INR(left)} baaki</strong>`} (${used}% use hua)</p>`;
+  }
+  document.getElementById("dashHero").innerHTML = `
+    <p class="lbl">${m === "All" ? "Saare mahine ka kharcha" : esc(m) + " ka kharcha"}</p>
+    <p class="amt">${INR(selTotal)}</p>${meter}`;
 
   document.getElementById("dashKpis").innerHTML = `
-    <div class="kpi-card"><div class="kpi-lbl">Total Expenses (All Time)</div><div class="kpi-val">${INR(allExp)}</div><div class="kpi-sub">All 3 sheets combined</div></div>
-    <div class="kpi-card"><div class="kpi-lbl">${m === "All" ? "All Months Spend" : "Selected (" + m + ") Spend"}</div><div class="kpi-val">${INR(selTotal)}</div><div class="kpi-sub">Filtered active period</div></div>
-    <div class="kpi-card udhar"><div class="kpi-lbl">Total Given (Diya)</div><div class="kpi-val">${INR(totDiya)}</div><div class="kpi-sub">Total money lent out</div></div>
-    <div class="kpi-card udhar"><div class="kpi-lbl">Total Received (Wapas)</div><div class="kpi-val">${INR(totMila)}</div><div class="kpi-sub">Recovered so far</div></div>
-    <div class="kpi-card"><div class="kpi-lbl">Net to Receive (Lena Hai)</div><div class="kpi-val" style="color:#146C43;">${INR(netReceive)}</div><div class="kpi-sub">Pending to collect</div></div>
-    <div class="kpi-card"><div class="kpi-lbl">Net to Pay (Dena Hai)</div><div class="kpi-val" style="color:#B02A37;">${INR(netPay)}</div><div class="kpi-sub">Pending to pay back</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">Lena hai</div><div class="kpi-val pos">${INR(netReceive)}</div><div class="kpi-sub">Logon se milna baaki</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">Dena hai</div><div class="kpi-val neg">${INR(netPay)}</div><div class="kpi-sub">Aapko chukana hai</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">Total diya</div><div class="kpi-val">${INR(totDiya)}</div><div class="kpi-sub">Udhar mein diya</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">Wapas mila</div><div class="kpi-val">${INR(totMila)}</div><div class="kpi-sub">Ab tak aaya</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">Total kharcha</div><div class="kpi-val">${INR(allExp)}</div><div class="kpi-sub">Shuru se ab tak</div></div>
   `;
 
-  document.getElementById("dashCatTitle").textContent = m === "All" ? "Category-wise Expense Breakdown (All Months)" : `Category-wise Expense Breakdown (${m})`;
   document.getElementById("dashFilterBadge").textContent = m === "All" ? "All Months" : m;
 
+  // Category-wise breakdown, biggest first
   const catStats = STATE.expense_categories.map(c => {
     const cname = c.name;
-    const eRows = STATE.expense_log.filter(r => matchM(r) && r.category === cname && Number(r.amount || 0) > 0);
-    const dRows = STATE.daily_kharcha.filter(r => matchM(r) && r.category === cname && Number(r.amount || 0) > 0);
+    const paid = (r) => matchM(r) && r.category === cname && Number(r.amount || 0) > 0;
+    const eRows = STATE.expense_log.filter(paid);
+    const dRows = STATE.daily_kharcha.filter(paid);
     const gRows = cname === "Groceries & Food" ? STATE.grocery_list.filter(r => matchM(r) && Number(r.total_price || 0) > 0) : [];
     const spent = eRows.reduce((s, r) => s + Number(r.amount), 0)
                 + dRows.reduce((s, r) => s + Number(r.amount), 0)
                 + gRows.reduce((s, r) => s + Number(r.total_price), 0);
-    const entries = eRows.length + dRows.length + gRows.length;
-    return { name: cname, spent, entries };
-  });
+    return { name: cname, spent, entries: eRows.length + dRows.length + gRows.length };
+  }).sort((a, b) => b.spent - a.spent);
+  const spentCats = catStats.filter(c => c.spent > 0);
+  const zeroCats = catStats.filter(c => c.spent <= 0);
+  const topSpent = spentCats.length ? spentCats[0].spent : 1;
+  document.getElementById("dashCats").innerHTML = (spentCats.map(c => `
+    <div class="cat">
+      <div class="cat-top"><b>${esc(c.name)}</b><small>${pctOf(c.spent, selTotal)}, ${entries(c.entries)}</small><strong>${INR(c.spent)}</strong></div>
+      <div class="bar"><i style="width:${(c.spent / topSpent) * 100}%"></i></div>
+    </div>`).join("") || `<p class="empty">Is mahine abhi koi kharcha nahi hai.</p>`)
+    + (zeroCats.length ? `<details class="rest"><summary>${zeroCats.length} categories mein ₹0</summary>${zeroCats.map(c => esc(c.name)).join(", ")}</details>` : "");
 
-  let catHtml = "";
-  let totCatEntries = 0;
-  for (const cs of catStats) {
-    totCatEntries += cs.entries;
-    const pct = selTotal > 0 ? ((cs.spent / selTotal) * 100).toFixed(1) + "%" : "0.0%";
-    catHtml += `<tr><td><strong>${cs.name}</strong></td><td class="num">${INR(cs.spent)}</td><td class="num">${pct}</td><td class="ctr">${cs.entries}</td></tr>`;
-  }
-  catHtml += `<tr class="tot-row"><td>Total</td><td class="num">${INR(selTotal)}</td><td class="num">${selTotal > 0 ? "100.0%" : "0.0%"}</td><td class="ctr">${totCatEntries}</td></tr>`;
-  document.getElementById("dashCatBody").innerHTML = catHtml;
-
-  renderDonutSvg(catStats.filter(x => x.spent > 0), selTotal);
-
-  const eCnt = STATE.expense_log.filter(r => matchM(r) && Number(r.amount || 0) > 0).length;
-  const dCnt = STATE.daily_kharcha.filter(r => matchM(r) && Number(r.amount || 0) > 0).length;
-  const gCnt = STATE.grocery_list.filter(r => matchM(r) && Number(r.total_price || 0) > 0).length;
+  // Source split
+  const paidCount = (rows, key) => rows.filter(r => matchM(r) && Number(r[key] || 0) > 0).length;
   const srcItems = [
-    { name: "Expense Log (Bills & Fixed)", val: selExpLog, cnt: eCnt },
-    { name: "Daily Kharcha (Non-Grocery)", val: selDaily, cnt: dCnt },
-    { name: "Grocery List (Kitchen & Veg)", val: selGroc, cnt: gCnt },
+    { name: "Bills & fixed", val: selExpLog, cnt: paidCount(STATE.expense_log, "amount"), col: "var(--bills)" },
+    { name: "Daily kharcha", val: selDaily, cnt: paidCount(STATE.daily_kharcha, "amount"), col: "var(--daily)" },
+    { name: "Grocery", val: selGroc, cnt: paidCount(STATE.grocery_list, "total_price"), col: "var(--groc)" },
   ];
-  document.getElementById("dashSourceBody").innerHTML = srcItems.map(s => `
-    <tr><td><strong>${s.name}</strong></td><td class="num">${INR(s.val)}</td><td class="num">${selTotal>0?((s.val/selTotal)*100).toFixed(1)+"%":"0.0%"}</td><td class="ctr">${s.cnt}</td></tr>
-  `).join("") + `<tr class="tot-row"><td>Total Combined</td><td class="num">${INR(selTotal)}</td><td class="num">${selTotal>0?"100.0%":"0.0%"}</td><td class="ctr">${eCnt+dCnt+gCnt}</td></tr>`;
+  document.getElementById("dashSource").innerHTML =
+    (selTotal > 0 ? `<div class="split">${srcItems.filter(s => s.val > 0).map(s => `<i style="flex:${s.val};background:${s.col}" title="${esc(s.name)}: ${INR(s.val)}"></i>`).join("")}</div>` : "")
+    + srcItems.map(s => `<div class="src"><i style="background:${s.col}"></i><span>${esc(s.name)}<br><small>${pctOf(s.val, selTotal)}, ${entries(s.cnt)}</small></span><strong>${INR(s.val)}</strong></div>`).join("");
 
-  // Monthly Trend Table + Bar Chart
-  const monthsOnly = getAllMonths().filter(x => x !== "All");
-  const mStats = monthsOnly.map(mo => {
-    const ev = STATE.expense_log.filter(r => r.month === mo);
-    const dv = STATE.daily_kharcha.filter(r => r.month === mo);
-    const gv = STATE.grocery_list.filter(r => r.month === mo);
-    const sp = ev.reduce((s,r)=>s+Number(r.amount||0),0) + dv.reduce((s,r)=>s+Number(r.amount||0),0) + gv.reduce((s,r)=>s+Number(r.total_price||0),0);
-    const cnt = ev.filter(r=>Number(r.amount||0)>0).length + dv.filter(r=>Number(r.amount||0)>0).length + gv.filter(r=>Number(r.total_price||0)>0).length;
-    return { month: mo, spent: sp, cnt };
+  // Month-wise spend
+  const mStats = getAllMonths().filter(x => x !== "All").map(mo => {
+    const inMo = (rows, key) => rows.filter(r => r.month === mo && Number(r[key] || 0) > 0).map(r => Number(r[key]));
+    const vals = [...inMo(STATE.expense_log, "amount"), ...inMo(STATE.daily_kharcha, "amount"), ...inMo(STATE.grocery_list, "total_price")];
+    return { month: mo, spent: vals.reduce((s, v) => s + v, 0), cnt: vals.length };
   });
-  document.getElementById("dashMonthBody").innerHTML = mStats.map(ms => `
-    <tr><td><strong>${ms.month}</strong></td><td class="num">${INR(ms.spent)}</td><td class="num">${allExp>0?((ms.spent/allExp)*100).toFixed(1)+"%":"0.0%"}</td><td class="ctr">${ms.cnt}</td></tr>
-  `).join("") + `<tr class="tot-row"><td>All-Time Total</td><td class="num">${INR(allExp)}</td><td class="num">${allExp>0?"100.0%":"0.0%"}</td><td class="ctr">${mStats.reduce((s,x)=>s+x.cnt,0)}</td></tr>`;
+  renderMonthChart(mStats.filter(x => x.spent > 0));
 
-  renderBarChartSvg(mStats.filter(x => x.spent > 0 || x.month === "Dec-2026" || x.month === "Jan-2027"));
+  // Latest entries from all three lists
+  const recent = [
+    ...STATE.expense_log.filter(r => Number(r.amount || 0) > 0).map(r => ({ date: r.date, id: r.id, name: r.description || r.category, amt: r.amount, src: "Bill", col: "var(--bills)" })),
+    ...STATE.daily_kharcha.map(r => ({ date: r.date, id: r.id, name: r.item_name, amt: r.amount, src: "Daily", col: "var(--daily)" })),
+    ...STATE.grocery_list.map(r => ({ date: r.date, id: r.id, name: r.item_name, amt: r.total_price, src: "Grocery", col: "var(--groc)" })),
+  ].filter(r => matchM({ month: monthOf(r.date) })).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id).slice(0, 6);
+  document.getElementById("dashRecent").innerHTML = recent.map(r => `
+    <div class="recent"><i class="dot" style="background:${r.col}"></i><div><b>${esc(r.name)}</b><small>${r.src}, ${dmy(r.date)}</small></div><strong>${INR(r.amt)}</strong></div>`).join("")
+    || `<p class="empty">Abhi koi entry nahi hai.</p>`;
 
   // Udhar table on Dashboard
-  const uTotDiya = udharRows.reduce((s,r)=>s+r.diya,0);
-  const uTotMila = udharRows.reduce((s,r)=>s+r.wapas_mila,0);
-  const uTotNet  = udharRows.reduce((s,r)=>s+r.net,0);
-  document.getElementById("dashUdharBody").innerHTML = udharRows.map(u => {
-    const bCls = u.status === "Lena Hai" ? "b-green" : (u.status === "Dena Hai" ? "b-red" : "b-grey");
-    return `<tr><td><strong>${u.person}</strong></td><td class="num">${INR(u.diya)}</td><td class="num">${INR(u.wapas_mila)}</td><td class="num"><strong>${INR(u.net)}</strong></td><td class="ctr"><span class="badge ${bCls}">${u.status}</span></td></tr>`;
-  }).join("") + `<tr class="tot-row"><td>Total Summary</td><td class="num">${INR(uTotDiya)}</td><td class="num">${INR(uTotMila)}</td><td class="num">${INR(uTotNet)}</td><td class="ctr">${uTotNet>0?"Net Lena Hai":(uTotNet<0?"Net Dena Hai":"Settled")}</td></tr>`;
+  const uTotNet = udharRows.reduce((s, r) => s + r.net, 0);
+  document.getElementById("dashUdharBody").innerHTML = udharRows.map(u => `
+    <tr><td class="s-name"><strong>${esc(u.person)}</strong></td><td class="num">${INR(u.diya)}</td><td class="num">${INR(u.wapas_mila)}</td><td class="num"><strong>${INR(u.net)}</strong></td><td class="ctr s-stat">${udharBadge(u.status)}</td></tr>`).join("")
+    + `<tr class="tot-row"><td class="s-name">Total</td><td class="num">${INR(totDiya)}</td><td class="num">${INR(totMila)}</td><td class="num">${INR(uTotNet)}</td><td class="ctr s-stat">${uTotNet > 0 ? "Lena hai" : (uTotNet < 0 ? "Dena hai" : "Settled")}</td></tr>`;
 }
 
-function renderDonutSvg(items, total) {
-  const box = document.getElementById("donutContainer");
-  if (!items.length || total <= 0) {
-    box.innerHTML = `<p style="color:var(--muted);font-size:13px;">Is mahine abhi koi paid expense nahi hai.</p>`;
-    return;
-  }
-  const palette = ["#1B4D46","#2D5A7B","#D97706","#0D9488","#6366F1","#DC2626","#059669","#7C3AED","#DB2777","#4B5563"];
-  const r = 70, cx = 95, cy = 95, circ = 2 * Math.PI * r;
-  let offset = 0;
-  let circles = "";
-  let legend = "";
-  items.sort((a,b) => b.spent - a.spent).forEach((it, idx) => {
-    const col = palette[idx % palette.length];
-    const frac = it.spent / total;
-    const dash = frac * circ;
-    circles += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${col}" stroke-width="26" stroke-dasharray="${dash} ${circ - dash}" stroke-dashoffset="${-offset}" transform="rotate(-90 ${cx} ${cy})" />`;
-    offset += dash;
-    if (idx < 7) {
-      legend += `<div style="display:flex;align-items:center;gap:6px;font-size:12px;margin-bottom:4px;"><span style="width:10px;height:10px;border-radius:2px;background:${col};display:inline-block;"></span><span>${it.name}: <strong>${(frac*100).toFixed(0)}%</strong></span></div>`;
-    }
-  });
-  box.innerHTML = `
-    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:16px;justify-content:center;">
-      <svg width="190" height="190" viewBox="0 0 190 190">
-        ${circles}
-        <text x="${cx}" y="${cy-4}" text-anchor="middle" font-size="11" fill="#58706B" font-weight="600">Total</text>
-        <text x="${cx}" y="${cy+14}" text-anchor="middle" font-size="13" fill="#1B4D46" font-weight="800">${INR(total)}</text>
-      </svg>
-      <div>${legend}</div>
-    </div>
-  `;
-}
-
-function renderBarChartSvg(mStats) {
+function renderMonthChart(mStats) {
   const box = document.getElementById("monthlyChartContainer");
-  const maxVal = Math.max(1000, ...mStats.map(m => m.spent));
-  const bars = mStats.slice(0, 8).map(m => {
-    const h = Math.round((m.spent / maxVal) * 120);
-    return `
-      <div style="display:flex;flex-direction:column;align-items:center;flex:1;min-width:56px;">
-        <div style="font-size:11px;font-weight:700;color:var(--primary);margin-bottom:4px;">${INR(m.spent)}</div>
-        <div style="width:32px;height:125px;background:#E8F0ED;border-radius:6px;display:flex;align-items:flex-end;overflow:hidden;">
-          <div style="width:100%;height:${h}px;background:var(--primary);border-radius:6px 6px 0 0;"></div>
-        </div>
-        <div style="font-size:11px;font-weight:600;color:var(--muted);margin-top:5px;">${m.month}</div>
-      </div>
-    `;
-  }).join("");
-  box.innerHTML = `<div style="display:flex;gap:10px;align-items:flex-end;padding:8px 4px;overflow-x:auto;">${bars}</div>`;
+  if (!mStats.length) { box.innerHTML = `<p class="empty">Abhi koi kharcha nahi hai.</p>`; return; }
+  const maxVal = Math.max(...mStats.map(x => x.spent));
+  box.innerHTML = `<div class="months">${mStats.map(x => `
+    <div class="${x.month === SELECTED_MONTH ? "now" : ""}">
+      <div class="col">${INR(x.spent)}<i style="height:${Math.max(3, Math.round((x.spent / maxVal) * 100))}px"></i></div>
+      <span>${esc(x.month)}</span><small>${entries(x.cnt)}</small>
+    </div>`).join("")}</div>`;
 }
 
 // 2. EXPENSE LOG
@@ -910,26 +976,21 @@ function renderExpenseLog() {
   let tot = 0;
   const html = rows.map(r => {
     const amt = r.amount;
-    if (amt !== null && amt !== undefined) tot += Number(amt);
-    const amtCell = (amt === null || amt === undefined)
-      ? `<span class="badge b-amber">Pending / Unpaid</span>`
-      : `<strong>${INR(amt)}</strong>`;
+    const paid = amt !== null && amt !== undefined;
+    if (paid) tot += Number(amt);
     return `
       <tr>
-        <td>${r.date}</td>
-        <td><span class="badge b-grey">${r.month}</span></td>
-        <td><strong>${r.category}</strong></td>
-        <td>${r.description || "-"}</td>
-        <td>${r.payment_mode}</td>
-        <td class="num">${amtCell}</td>
-        <td class="ctr" style="white-space:nowrap;">
-          <button class="btn btn-edit" onclick="openEditModal('expense', ${r.id})">Edit</button>
-          <button class="btn btn-danger" onclick="deleteRow('expense', ${r.id})">Del</button>
-        </td>
+        <td class="c-date">${dmy(r.date)}</td>
+        <td class="c-month"><span class="badge b-grey">${esc(r.month)}</span></td>
+        <td class="c-main"><strong>${esc(r.category)}</strong></td>
+        ${note(r.description)}
+        <td class="c-meta">${esc(r.payment_mode)}</td>
+        <td class="num c-amt">${paid ? `<strong>${INR(amt)}</strong>` : `<span class="badge b-amber">Pending</span>`}</td>
+        ${rowActions("expense", r, r.category)}
       </tr>
     `;
-  }).join("");
-  document.getElementById("expTableBody").innerHTML = html + `<tr class="tot-row"><td colspan="5">Filtered Total (${rows.length} rows)</td><td class="num">${INR(tot)}</td><td></td></tr>`;
+  }).join("") || emptyRow(7, "Yahan abhi koi bill nahi hai. Upar se add karein.");
+  document.getElementById("expTableBody").innerHTML = html + `<tr class="tot-row"><td colspan="5">Total (${entries(rows.length)})</td><td class="num">${INR(tot)}</td><td></td></tr>`;
 }
 
 async function addExpense(e) {
@@ -946,7 +1007,7 @@ async function addExpense(e) {
   document.getElementById("expDesc").value = "";
   document.getElementById("expAmt").value = "";
   renderAll();
-  showToast("✅ Expense entry saved & backed up!");
+  showToast("Expense entry saved & backed up!");
 }
 
 // 3. DAILY KHARCHA
@@ -968,26 +1029,23 @@ function renderDailyKharcha() {
   });
   const selSum = rows.reduce((s, r) => s + Number(r.amount || 0), 0);
   document.getElementById("dailyKpis").innerHTML = `
-    <div class="kpi-card daily"><div class="kpi-lbl">Daily Kharcha (All Time)</div><div class="kpi-val">${INR(allSum)}</div><div class="kpi-sub">Non-grocery daily spends</div></div>
-    <div class="kpi-card daily"><div class="kpi-lbl">Selected (${SELECTED_MONTH})</div><div class="kpi-val">${INR(selSum)}</div><div class="kpi-sub">${rows.length} entries</div></div>
-    <div class="kpi-card daily"><div class="kpi-lbl">Avg Per Entry</div><div class="kpi-val">${INR(rows.length ? selSum / rows.length : 0)}</div><div class="kpi-sub">Ticket size</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">${esc(SELECTED_MONTH)}</div><div class="kpi-val">${INR(selSum)}</div><div class="kpi-sub">${entries(rows.length)}</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">Har entry ka average</div><div class="kpi-val">${INR(rows.length ? selSum / rows.length : 0)}</div><div class="kpi-sub">Is mahine</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">Shuru se ab tak</div><div class="kpi-val">${INR(allSum)}</div><div class="kpi-sub">Grocery ke alawa</div></div>
   `;
   const html = rows.map(r => `
     <tr>
-      <td>${r.date}</td>
-      <td><span class="badge b-grey">${r.month}</span></td>
-      <td><strong>${r.item_name}</strong></td>
-      <td><span class="badge b-green">${r.category}</span></td>
-      <td>${r.description || "-"}</td>
-      <td>${r.payment_mode}</td>
-      <td class="num"><strong>${INR(r.amount)}</strong></td>
-      <td class="ctr" style="white-space:nowrap;">
-        <button class="btn btn-edit" onclick="openEditModal('daily', ${r.id})">Edit</button>
-        <button class="btn btn-danger" onclick="deleteRow('daily', ${r.id})">Del</button>
-      </td>
+      <td class="c-date">${dmy(r.date)}</td>
+      <td class="c-month"><span class="badge b-grey">${esc(r.month)}</span></td>
+      <td class="c-main"><strong>${esc(r.item_name)}</strong></td>
+      <td class="c-meta"><span class="badge b-grey">${esc(r.category)}</span></td>
+      ${note(r.description)}
+      <td class="c-meta">${esc(r.payment_mode)}</td>
+      <td class="num c-amt"><strong>${INR(r.amount)}</strong></td>
+      ${rowActions("daily", r, r.item_name)}
     </tr>
-  `).join("");
-  document.getElementById("dkTableBody").innerHTML = html + `<tr class="tot-row"><td colspan="6">Total Daily Kharcha (${rows.length} entries)</td><td class="num">${INR(selSum)}</td><td></td></tr>`;
+  `).join("") || emptyRow(8, "Yahan abhi koi daily kharcha nahi hai. Upar se add karein.");
+  document.getElementById("dkTableBody").innerHTML = html + `<tr class="tot-row"><td colspan="6">Total (${entries(rows.length)})</td><td class="num">${INR(selSum)}</td><td></td></tr>`;
 }
 
 async function addDaily(e) {
@@ -1006,7 +1064,7 @@ async function addDaily(e) {
   document.getElementById("dkDesc").value = "";
   document.getElementById("dkAmt").value = "";
   renderAll();
-  showToast("✅ Daily Kharcha added & synced to Dashboard!");
+  showToast("Daily Kharcha added & synced to Dashboard!");
 }
 
 // 4. GROCERY LIST
@@ -1038,30 +1096,26 @@ function renderGroceryList() {
   const rem = grocBud - selG;
 
   document.getElementById("grocKpis").innerHTML = `
-    <div class="kpi-card"><div class="kpi-lbl">Total Grocery (All Time)</div><div class="kpi-val">${INR(allG)}</div><div class="kpi-sub">All recorded items</div></div>
-    <div class="kpi-card"><div class="kpi-lbl">Selected (${SELECTED_MONTH}) Spend</div><div class="kpi-val">${INR(selG)}</div><div class="kpi-sub">${rows.length} items bought</div></div>
-    <div class="kpi-card"><div class="kpi-lbl">Monthly Grocery Budget</div><div class="kpi-val">${INR(grocBud)}</div><div class="kpi-sub">Target limit</div></div>
-    <div class="kpi-card"><div class="kpi-lbl">Remaining Grocery Budget</div><div class="kpi-val" style="color:${rem>=0?'#146C43':'#B02A37'};">${INR(rem)}</div><div class="kpi-sub">${rem>=0?'Under budget':'Over limit'}</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">${esc(SELECTED_MONTH)}</div><div class="kpi-val">${INR(selG)}</div><div class="kpi-sub">${rows.length} items</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">Budget mein baaki</div><div class="kpi-val ${rem >= 0 ? "pos" : "neg"}">${INR(rem)}</div><div class="kpi-sub">${rem >= 0 ? "Budget ke andar" : "Limit se zyada"}</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">Grocery budget</div><div class="kpi-val">${INR(grocBud)}</div><div class="kpi-sub">Har mahine</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">Shuru se ab tak</div><div class="kpi-val">${INR(allG)}</div><div class="kpi-sub">Saari grocery</div></div>
   `;
 
   const html = rows.map(r => `
     <tr>
-      <td>${r.date}</td>
-      <td><span class="badge b-grey">${r.month}</span></td>
-      <td><strong>${r.item_name}</strong></td>
-      <td class="num">${r.quantity}</td>
-      <td class="ctr">${r.unit}</td>
-      <td class="num"><strong>${INR(r.total_price)}</strong></td>
-      <td class="num">${INR2(r.rate_per_unit)}</td>
-      <td>${r.category}</td>
-      <td>${r.notes || "-"}</td>
-      <td class="ctr" style="white-space:nowrap;">
-        <button class="btn btn-edit" onclick="openEditModal('grocery', ${r.id})">Edit</button>
-        <button class="btn btn-danger" onclick="deleteRow('grocery', ${r.id})">Del</button>
-      </td>
+      <td class="c-date">${dmy(r.date)}</td>
+      <td class="c-month"><span class="badge b-grey">${esc(r.month)}</span></td>
+      <td class="c-main"><strong>${esc(r.item_name)}</strong></td>
+      <td class="num c-meta">${r.quantity} ${esc(r.unit)}</td>
+      <td class="num c-meta">${INR2(r.rate_per_unit)}/${esc(r.unit)}</td>
+      <td class="c-meta">${esc(r.category)}</td>
+      ${note(r.notes)}
+      <td class="num c-amt"><strong>${INR(r.total_price)}</strong></td>
+      ${rowActions("grocery", r, r.item_name)}
     </tr>
-  `).join("");
-  document.getElementById("grTableBody").innerHTML = html + `<tr class="tot-row"><td colspan="5">Total Grocery (${rows.length} items)</td><td class="num">${INR(selG)}</td><td colspan="4"></td></tr>`;
+  `).join("") || emptyRow(9, "Yahan abhi koi grocery nahi hai. Upar se add karein.");
+  document.getElementById("grTableBody").innerHTML = html + `<tr class="tot-row"><td colspan="7">Total (${rows.length} items)</td><td class="num">${INR(selG)}</td><td></td></tr>`;
 }
 
 async function addGrocery(e) {
@@ -1083,7 +1137,7 @@ async function addGrocery(e) {
   document.getElementById("grNotes").value = "";
   document.getElementById("grRatePreview").textContent = "₹0.00";
   renderAll();
-  showToast("✅ Grocery item saved & synced!");
+  showToast("Grocery item saved & synced!");
 }
 
 // 5. GROCERY ITEM SUMMARY
@@ -1111,9 +1165,9 @@ function renderGrocerySummary() {
   const totAllVal = summary.reduce((s, x) => s + x.allVal, 0);
 
   document.getElementById("gsumKpis").innerHTML = `
-    <div class="kpi-card"><div class="kpi-lbl">Selected (${m}) Spend</div><div class="kpi-val">${INR(totSelVal)}</div><div class="kpi-sub">Itemized total</div></div>
-    <div class="kpi-card"><div class="kpi-lbl">Unique Items Bought</div><div class="kpi-val">${activeItems.length}</div><div class="kpi-sub">Out of ${STATE.kitchen_items.length} items</div></div>
-    <div class="kpi-card"><div class="kpi-lbl">All-Time Grocery Spend</div><div class="kpi-val">${INR(totAllVal)}</div><div class="kpi-sub">Cumulative total</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">${esc(m)}</div><div class="kpi-val">${INR(totSelVal)}</div><div class="kpi-sub">Grocery ka kharcha</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">Alag-alag items</div><div class="kpi-val">${activeItems.length}</div><div class="kpi-sub">${STATE.kitchen_items.length} mein se</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">Shuru se ab tak</div><div class="kpi-val">${INR(totAllVal)}</div><div class="kpi-sub">Saari grocery</div></div>
   `;
 
   const filtered = summary.filter(s => {
@@ -1124,23 +1178,22 @@ function renderGrocerySummary() {
 
   document.getElementById("gsumTableBody").innerHTML = filtered.map(s => `
     <tr>
-      <td><strong>${s.name}</strong></td>
-      <td>${s.category}</td>
-      <td class="ctr"><span class="badge b-grey">${s.unit}</span></td>
-      <td class="num"><strong>${Number(s.selQty.toFixed(2))}</strong></td>
+      <td class="s-name"><strong>${esc(s.name)}</strong></td>
+      <td>${esc(s.category)}</td>
+      <td class="num"><strong>${Number(s.selQty.toFixed(2))} ${esc(s.unit)}</strong></td>
       <td class="num"><strong>${INR(s.selVal)}</strong></td>
       <td class="num">${INR2(s.avgRate)}</td>
-      <td class="num">${Number(s.allQty.toFixed(2))}</td>
+      <td class="num">${Number(s.allQty.toFixed(2))} ${esc(s.unit)}</td>
       <td class="num">${INR(s.allVal)}</td>
-      <td class="ctr">${s.entries}</td>
+      <td class="num">${s.entries}</td>
     </tr>
-  `).join("") + `<tr class="tot-row"><td colspan="4">Grand Total (${filtered.length} items)</td><td class="num">${INR(totSelVal)}</td><td></td><td></td><td class="num">${INR(totAllVal)}</td><td class="ctr">${filtered.reduce((a,b)=>a+b.entries,0)}</td></tr>`;
+  `).join("") + `<tr class="tot-row"><td class="s-name" colspan="3">Total (${filtered.length} items)</td><td class="num">${INR(totSelVal)}</td><td></td><td></td><td class="num">${INR(totAllVal)}</td><td class="num">${filtered.reduce((a,b)=>a+b.entries,0)}</td></tr>`;
 }
 
 // 6. MONTHLY BUDGET
 function renderBudget() {
   const m = SELECTED_MONTH === "All" ? "Dec-2026" : SELECTED_MONTH;
-  document.getElementById("budTitle").textContent = `${m} — Actual Expense & Budget Tracker`;
+  document.getElementById("budTitle").textContent = `${m} ka budget`;
   const sal = Number(STATE.settings.monthly_salary || 40000);
   const targetLim = Number(STATE.settings.monthly_budget_limit || 25000);
   document.getElementById("budSalaryInput").value = sal;
@@ -1163,11 +1216,11 @@ function renderBudget() {
   const projSav = sal - totSpent;
 
   document.getElementById("budKpis").innerHTML = `
-    <div class="kpi-card"><div class="kpi-lbl">Monthly Salary</div><div class="kpi-val">${INR(sal)}</div><div class="kpi-sub">Fixed income</div></div>
-    <div class="kpi-card"><div class="kpi-lbl">Target Budget Limit</div><div class="kpi-val">${INR(targetLim)}</div><div class="kpi-sub">Cat sum: ${INR(totCatLim)}</div></div>
-    <div class="kpi-card"><div class="kpi-lbl">Actual Spent (${m})</div><div class="kpi-val">${INR(totSpent)}</div><div class="kpi-sub">All 3 sheets combined</div></div>
-    <div class="kpi-card"><div class="kpi-lbl">Remaining Budget</div><div class="kpi-val" style="color:${remTarget>=0?'#146C43':'#B02A37'};">${INR(remTarget)}</div><div class="kpi-sub">Limit - Actual</div></div>
-    <div class="kpi-card"><div class="kpi-lbl">Projected Savings</div><div class="kpi-val">${INR(projSav)}</div><div class="kpi-sub">Salary - Actual</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">Kharcha (${esc(m)})</div><div class="kpi-val">${INR(totSpent)}</div><div class="kpi-sub">Bills, daily, grocery</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">Limit mein baaki</div><div class="kpi-val ${remTarget >= 0 ? "pos" : "neg"}">${INR(remTarget)}</div><div class="kpi-sub">Limit minus kharcha</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">Monthly limit</div><div class="kpi-val">${INR(targetLim)}</div><div class="kpi-sub">Categories: ${INR(totCatLim)}</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">Salary</div><div class="kpi-val">${INR(sal)}</div><div class="kpi-sub">Har mahine</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">Bachat</div><div class="kpi-val ${projSav >= 0 ? "pos" : "neg"}">${INR(projSav)}</div><div class="kpi-sub">Salary minus kharcha</div></div>
   `;
 
   document.getElementById("budTableBody").innerHTML = rows.map(r => {
@@ -1175,20 +1228,15 @@ function renderBudget() {
     const fillW = Math.min(100, Math.round(r.pct));
     return `
       <tr>
-        <td><strong>${r.name}</strong></td>
-        <td class="num"><input type="number" class="cat-lim-inp" data-id="${r.id}" value="${r.lim}" style="width:105px;text-align:right;padding:5px 8px;border:1px solid #C4D6D0;border-radius:6px;background:#FFFDF0;font-weight:700;"></td>
+        <td class="s-name"><strong>${esc(r.name)}</strong></td>
+        <td class="num"><input type="number" class="cat-lim-inp" data-id="${r.id}" value="${r.lim}" aria-label="Budget limit: ${esc(r.name)}"></td>
         <td class="num"><strong>${INR(r.spent)}</strong></td>
-        <td class="num" style="color:${r.rem<0?'#B02A37':'inherit'};font-weight:700;">${INR(r.rem)}</td>
-        <td>
-          <div style="display:flex;align-items:center;gap:6px;">
-            <div class="prog-bg"><div class="prog-fill ${r.spent>r.lim && r.spent>0?'over':''}" style="width:${fillW}%"></div></div>
-            <span style="font-size:11px;font-weight:700;min-width:38px;">${Math.round(r.pct)}%</span>
-          </div>
-        </td>
-        <td class="ctr"><span class="badge ${bCls}">${r.status}</span></td>
+        <td class="num ${r.rem < 0 ? "neg" : ""}">${INR(r.rem)}</td>
+        <td class="s-wide"><div class="prog"><div class="prog-bg"><div class="prog-fill ${r.spent > r.lim ? "over" : ""}" style="width:${fillW}%"></div></div><span>${Math.round(r.pct)}%</span></div></td>
+        <td class="ctr s-stat"><span class="badge ${bCls}">${r.status}</span></td>
       </tr>
     `;
-  }).join("") + `<tr class="tot-row"><td>Total Category Budget</td><td class="num">${INR(totCatLim)}</td><td class="num">${INR(totSpent)}</td><td class="num">${INR(totCatLim - totSpent)}</td><td></td><td class="ctr">${totSpent<=totCatLim?"Within Limit":"Over Limit"}</td></tr>`;
+  }).join("") + `<tr class="tot-row"><td class="s-name">Total</td><td class="num">${INR(totCatLim)}</td><td class="num">${INR(totSpent)}</td><td class="num">${INR(totCatLim - totSpent)}</td><td></td><td class="ctr s-stat">${totSpent<=totCatLim?"Within Limit":"Over Limit"}</td></tr>`;
 }
 
 async function saveBudgetSettings() {
@@ -1203,7 +1251,7 @@ async function saveBudgetSettings() {
   });
   STATE = res.state;
   renderAll();
-  showToast("✅ Budget limits & salary saved!");
+  showToast("Budget limits & salary saved!");
 }
 
 // 7. LEN-DEN
@@ -1217,32 +1265,28 @@ function renderLenDen() {
   const netPay = sumRows.filter(r=>r.net<0).reduce((s,r)=>s+Math.abs(r.net),0);
 
   document.getElementById("ldKpis").innerHTML = `
-    <div class="kpi-card udhar"><div class="kpi-lbl">Total Given (Diya)</div><div class="kpi-val">${INR(totDiya)}</div></div>
-    <div class="kpi-card udhar"><div class="kpi-lbl">Wapas Mila</div><div class="kpi-val">${INR(totMila)}</div></div>
-    <div class="kpi-card"><div class="kpi-lbl">Net Lena Hai</div><div class="kpi-val" style="color:#146C43;">${INR(netRecv)}</div></div>
-    <div class="kpi-card"><div class="kpi-lbl">Net Dena Hai</div><div class="kpi-val" style="color:#B02A37;">${INR(netPay)}</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">Lena hai</div><div class="kpi-val pos">${INR(netRecv)}</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">Dena hai</div><div class="kpi-val neg">${INR(netPay)}</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">Total diya</div><div class="kpi-val">${INR(totDiya)}</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">Wapas mila</div><div class="kpi-val">${INR(totMila)}</div></div>
   `;
 
-  document.getElementById("ldSummaryBody").innerHTML = sumRows.map(r => {
-    const bCls = r.status === "Lena Hai" ? "b-green" : (r.status === "Dena Hai" ? "b-red" : "b-grey");
-    return `<tr><td><strong>${r.person}</strong></td><td class="num">${INR(r.diya)}</td><td class="num">${INR(r.wapas_mila)}</td><td class="num">${INR(r.liya)}</td><td class="num">${INR(r.wapas_diya)}</td><td class="num"><strong>${INR(r.net)}</strong></td><td class="ctr"><span class="badge ${bCls}">${r.status}</span></td></tr>`;
-  }).join("") + `<tr class="tot-row"><td>Total Summary</td><td class="num">${INR(totDiya)}</td><td class="num">${INR(totMila)}</td><td class="num">${INR(totLiya)}</td><td class="num">${INR(totWDiya)}</td><td class="num">${INR(netRecv - netPay)}</td><td class="ctr">${netRecv-netPay>=0?"Net Lena Hai":"Net Dena Hai"}</td></tr>`;
+  document.getElementById("ldSummaryBody").innerHTML = sumRows.map(r => `
+    <tr><td class="s-name"><strong>${esc(r.person)}</strong></td><td class="num">${INR(r.diya)}</td><td class="num">${INR(r.wapas_mila)}</td><td class="num">${INR(r.liya)}</td><td class="num">${INR(r.wapas_diya)}</td><td class="num"><strong>${INR(r.net)}</strong></td><td class="ctr s-stat">${udharBadge(r.status)}</td></tr>`).join("")
+    + `<tr class="tot-row"><td class="s-name">Total</td><td class="num">${INR(totDiya)}</td><td class="num">${INR(totMila)}</td><td class="num">${INR(totLiya)}</td><td class="num">${INR(totWDiya)}</td><td class="num">${INR(netRecv - netPay)}</td><td class="ctr s-stat">${netRecv - netPay >= 0 ? "Lena hai" : "Dena hai"}</td></tr>`;
 
   document.getElementById("ldTxBody").innerHTML = STATE.len_den.map(r => `
     <tr>
-      <td>${r.date}</td>
-      <td><strong>${r.person_name}</strong></td>
-      <td>${r.type}</td>
-      <td class="num"><strong>${INR(r.amount)}</strong></td>
-      <td>${r.payment_mode}</td>
-      <td>${r.expected_return_date || "-"}</td>
-      <td>${r.notes || "-"}</td>
-      <td class="ctr" style="white-space:nowrap;">
-        <button class="btn btn-edit" onclick="openEditModal('lenden', ${r.id})">Edit</button>
-        <button class="btn btn-danger" onclick="deleteRow('lenden', ${r.id})">Del</button>
-      </td>
+      <td class="c-date">${dmy(r.date)}</td>
+      <td class="c-main"><strong>${esc(r.person_name)}</strong></td>
+      <td class="c-meta">${esc(r.type)}</td>
+      <td class="c-meta">${esc(r.payment_mode)}</td>
+      <td class="c-meta${r.expected_return_date ? "" : " nil"}">${r.expected_return_date ? "Wapasi " + dmy(r.expected_return_date) : "-"}</td>
+      ${note(r.notes)}
+      <td class="num c-amt"><strong>${INR(r.amount)}</strong></td>
+      ${rowActions("lenden", r, r.person_name)}
     </tr>
-  `).join("");
+  `).join("") || emptyRow(8, "Abhi koi udhar nahi hai. Upar se add karein.");
 }
 
 async function addLenDen(e) {
@@ -1263,26 +1307,26 @@ async function addLenDen(e) {
   document.getElementById("ldAmt").value = "";
   document.getElementById("ldNotes").value = "";
   renderAll();
-  showToast("✅ Len-Den transaction saved!");
+  showToast("Len-Den transaction saved!");
 }
 
 // 8. DBA & LISTS
 function renderDba() {
   const st = STATE.db_status;
   document.getElementById("dbHealthBox").innerHTML = `
-    <div><strong>Database Integrity:</strong> <span class="badge ${st.ok?'b-green':'b-red'}">${st.message}</span></div>
-    <div style="margin-top:6px;"><strong>Primary DB File:</strong> <code>${st.db_path}</code></div>
-    <div style="margin-top:4px;"><strong>External Safe Backup Folder:</strong> <code>${st.safe_backup_dir}</code></div>
+    <div><strong>Database:</strong> <span class="badge ${st.ok ? "b-green" : "b-red"}">${esc(st.message)}</span></div>
+    <div><strong>Data yahan hai:</strong> ${esc(st.db_path)}</div>
+    <div><strong>Backup yahan hai:</strong> ${esc(st.safe_backup_dir)}</div>
   `;
   document.getElementById("backupsTableBody").innerHTML = (STATE.backups || []).map(b => `
     <tr>
-      <td><strong>${b.filename}</strong></td>
+      <td class="s-name"><strong>${esc(b.filename)}</strong></td>
       <td>${b.created_at}</td>
-      <td><span class="badge ${b.mode==='manual'?'b-green':'b-grey'}">${b.mode}</span></td>
+      <td class="s-stat"><span class="badge ${b.mode==='manual'?'b-green':'b-grey'}">${b.mode}</span></td>
       <td class="ctr">${b.total_expense_records} / ${b.total_daily_records} / ${b.total_grocery_records} / ${b.total_lenden_records}</td>
       <td class="num"><strong>${INR(b.grand_total_spend)}</strong></td>
       <td class="num">${b.size_kb} KB</td>
-      <td class="ctr"><button class="btn btn-udhar" style="padding:4px 10px;font-size:11.5px;" onclick="restoreBackup('${b.filename}')">Restore</button></td>
+      <td class="ctr s-wide"><button class="btn btn-light btn-sm" onclick="restoreBackup('${b.filename}')">Restore</button></td>
     </tr>
   `).join("");
 }
@@ -1308,14 +1352,14 @@ async function addMasterItem(e, kind) {
   STATE = res.state;
   initDropdowns();
   renderAll();
-  showToast("✅ Added to master dropdown list!");
+  showToast("Added to master dropdown list!");
 }
 
 async function triggerManualBackup() {
   const res = await api("/api/backup", "POST", {});
   STATE = res.state;
   renderDba();
-  showToast("💾 Manual backup saved: " + res.backup.filename);
+  showToast("Manual backup saved: " + res.backup.filename);
 }
 
 async function restoreBackup(filename) {
@@ -1324,7 +1368,7 @@ async function restoreBackup(filename) {
   STATE = res.state;
   initDropdowns();
   renderAll();
-  showToast("✅ Data restored successfully from " + filename);
+  showToast("Data restored successfully from " + filename);
 }
 
 async function uploadAndRestore() {
@@ -1344,7 +1388,7 @@ async function uploadAndRestore() {
       initDropdowns();
       renderAll();
       inp.value = "";
-      showToast("✅ Restored data from " + file.name);
+      showToast("Restored data from " + file.name);
     } catch (err) {
       alert("Restore failed: " + err.message);
     }
@@ -1358,7 +1402,7 @@ async function deleteRow(kind, id) {
   const res = await api(`/api/${kind}/${id}`, "DELETE");
   STATE = res.state;
   renderAll();
-  showToast("🗑️ Entry deleted (auto-backup updated)");
+  showToast("Entry deleted (auto-backup updated)");
 }
 
 function openEditModal(kind, id) {
@@ -1373,7 +1417,7 @@ function openEditModal(kind, id) {
     box.innerHTML = `
       <div class="fg"><label>Date</label><input type="date" id="edDate" value="${r.date}"></div>
       <div class="fg"><label>Category</label><select id="edCat">${cats}</select></div>
-      <div class="fg"><label>Description</label><input type="text" id="edDesc" value="${r.description||""}"></div>
+      <div class="fg"><label>Description</label><input type="text" id="edDesc" value="${esc(r.description)}"></div>
       <div class="fg"><label>Payment Mode</label><select id="edMode">${modes}</select></div>
       <div class="fg"><label>Amount (₹)</label><input type="number" step="0.01" id="edAmt" value="${r.amount ?? ""}"></div>
     `;
@@ -1384,9 +1428,9 @@ function openEditModal(kind, id) {
     document.getElementById("editModalTitle").textContent = "Edit Daily Kharcha";
     box.innerHTML = `
       <div class="fg"><label>Date</label><input type="date" id="edDate" value="${r.date}"></div>
-      <div class="fg"><label>Item Name</label><input type="text" id="edItem" value="${r.item_name}"></div>
+      <div class="fg"><label>Item Name</label><input type="text" id="edItem" value="${esc(r.item_name)}"></div>
       <div class="fg"><label>Category</label><select id="edCat">${cats}</select></div>
-      <div class="fg"><label>Notes</label><input type="text" id="edDesc" value="${r.description||""}"></div>
+      <div class="fg"><label>Notes</label><input type="text" id="edDesc" value="${esc(r.description)}"></div>
       <div class="fg"><label>Payment Mode</label><select id="edMode">${modes}</select></div>
       <div class="fg"><label>Amount (₹)</label><input type="number" step="0.01" id="edAmt" value="${r.amount}"></div>
     `;
@@ -1399,12 +1443,12 @@ function openEditModal(kind, id) {
     document.getElementById("editModalTitle").textContent = "Edit Grocery Purchase";
     box.innerHTML = `
       <div class="fg"><label>Date</label><input type="date" id="edDate" value="${r.date}"></div>
-      <div class="fg"><label>Item Name</label><input type="text" id="edItem" value="${r.item_name}"></div>
+      <div class="fg"><label>Item Name</label><input type="text" id="edItem" value="${esc(r.item_name)}"></div>
       <div class="fg"><label>Quantity</label><input type="number" step="0.01" id="edQty" value="${r.quantity}"></div>
       <div class="fg"><label>Unit</label><select id="edUnit">${units}</select></div>
       <div class="fg"><label>Total Price (₹)</label><input type="number" step="0.01" id="edPrice" value="${r.total_price}"></div>
       <div class="fg"><label>Category</label><select id="edCat">${gcats}</select></div>
-      <div class="fg"><label>Notes / Brand</label><input type="text" id="edNotes" value="${r.notes||""}"></div>
+      <div class="fg"><label>Notes / Brand</label><input type="text" id="edNotes" value="${esc(r.notes)}"></div>
     `;
     document.getElementById("edUnit").value = r.unit;
     document.getElementById("edCat").value = r.category;
@@ -1414,12 +1458,12 @@ function openEditModal(kind, id) {
     document.getElementById("editModalTitle").textContent = "Edit Len-Den Transaction";
     box.innerHTML = `
       <div class="fg"><label>Date</label><input type="date" id="edDate" value="${r.date}"></div>
-      <div class="fg"><label>Person Name</label><input type="text" id="edPerson" value="${r.person_name}"></div>
+      <div class="fg"><label>Person Name</label><input type="text" id="edPerson" value="${esc(r.person_name)}"></div>
       <div class="fg"><label>Type</label><select id="edType">${types}</select></div>
       <div class="fg"><label>Amount (₹)</label><input type="number" step="0.01" id="edAmt" value="${r.amount}"></div>
       <div class="fg"><label>Payment Mode</label><select id="edMode">${modes}</select></div>
       <div class="fg"><label>Expected Return Date</label><input type="date" id="edRet" value="${r.expected_return_date||""}"></div>
-      <div class="fg"><label>Notes</label><input type="text" id="edNotes" value="${r.notes||""}"></div>
+      <div class="fg"><label>Notes</label><input type="text" id="edNotes" value="${esc(r.notes)}"></div>
     `;
     document.getElementById("edType").value = r.type;
     document.getElementById("edMode").value = r.payment_mode;
@@ -1479,7 +1523,7 @@ async function submitEditModal() {
   STATE = res.state;
   closeEditModal();
   renderAll();
-  showToast("✅ Updated & auto-backed up!");
+  showToast("Updated & auto-backed up!");
 }
 
 async function shutdownServer() {

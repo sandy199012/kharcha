@@ -45,21 +45,26 @@ def token_valid(tok: str) -> bool:
         return False
 
 
-LOGIN_HTML = """<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#1B4D46"><link rel="manifest" href="/manifest.webmanifest">
-<link rel="apple-touch-icon" href="/static/icons/icon-192.png">
+LOGIN_HTML = """<!DOCTYPE html><html lang="en-IN"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0A4D3D"><link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/static/icons/icon-192.png?v=2">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png?v=2">
 <title>Kharcha Login</title>
-<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#F3F7F5;font-family:'Segoe UI',system-ui,-apple-system,Roboto,sans-serif;color:#182B27}
-.card{background:#fff;border:1px solid #D2E0DC;border-radius:16px;padding:28px 24px;width:min(360px,90vw);box-shadow:0 8px 24px rgba(27,77,70,.08)}
-.badge{width:52px;height:52px;border-radius:14px;background:#1B4D46;color:#fff;font-size:28px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-bottom:14px}
-h1{font-size:20px;margin:0 0 4px}p{margin:0 0 18px;color:#58706B;font-size:14px}
-input{width:100%;box-sizing:border-box;padding:12px 14px;font-size:16px;border:1px solid #D2E0DC;border-radius:10px;margin-bottom:12px}
-button{width:100%;padding:12px;font-size:16px;font-weight:600;border:0;border-radius:10px;background:#1B4D46;color:#fff;cursor:pointer}
-.err{color:#B02A37;font-size:14px;margin-bottom:10px}</style></head>
-<body><form class="card" method="post" action="/login"><div class="badge">&#8377;</div>
-<h1>Kharcha &amp; Len-Den</h1><p>Apna password daal kar login karein</p>__ERR__
-<input type="password" name="password" placeholder="Password" autofocus required autocomplete="current-password">
+<style>@font-face{font-family:"Anek Latin";src:url("/static/fonts/anek-latin.woff2") format("woff2");font-weight:100 800;font-display:swap}
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px;background:#0A4D3D;font:400 17px/1.45 "Anek Latin","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color:#fff}
+form{width:min(360px,100%)}img{display:block;width:92px;height:92px;border-radius:22px;margin-bottom:22px;box-shadow:0 0 0 1px rgba(255,255,255,.2)}
+h1{font-size:38px;font-weight:750;line-height:1.1;margin:0 0 4px}p{margin:0 0 24px;color:#CBE4DB}
+label{display:block;font-weight:600;margin-bottom:6px}
+input,button{width:100%;min-height:52px;font:inherit;font-size:17px;border:0;border-radius:13px}
+input{padding:0 16px;background:#fff;color:#14231E;margin-bottom:12px}
+button{font-weight:700;background:#FFB938;color:#2B1B00;cursor:pointer}
+input:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.err{background:#FCE5E2;color:#8F1B14;font-weight:600;border-radius:11px;padding:10px 14px;margin-bottom:14px}</style></head>
+<body><form method="post" action="/login"><img src="/static/logo.svg?v=2" alt="">
+<h1>Kharcha</h1><p>Roz ka kharcha aur len-den, ek jagah</p>__ERR__
+<label for="pw">Password</label>
+<input type="password" id="pw" name="password" autofocus required autocomplete="current-password">
 <button type="submit">Login</button></form></body></html>"""
 
 
@@ -581,7 +586,7 @@ def open_browser_url(url: str):
 
 
 SETUP_HTML = """<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Kharcha setup</title></head>
-<body style="font-family:system-ui,sans-serif;background:#F3F7F5;color:#182B27;padding:40px 20px;text-align:center">
+<body style="font-family:system-ui,sans-serif;background:#F4F5F2;color:#14231E;padding:40px 20px;text-align:center">
 <h2>Kharcha setup baaki hai</h2><p>Render dashboard &rarr; is service ka <b>Environment</b> tab kholein aur yeh set karein:</p>
 <p><code>__MISSING__</code></p><p>Save karte hi app apne aap restart hoke chalu ho jayega.</p></body></html>"""
 
