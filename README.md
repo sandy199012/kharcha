@@ -1,6 +1,6 @@
-# Kharcha & Len-Den
+# Batua
 
-Personal expense, daily kharcha, grocery and udhar (len-den) tracker.
+Expense, daily kharcha, grocery and udhar (len-den) tracker. Har user ka apna alag batua.
 Ek hi code dono jagah chalta hai:
 
 * **Cloud (Render ya Vercel)** – mobile + laptop dono se kahin se bhi. Data PostgreSQL mein.
@@ -11,7 +11,15 @@ Ek hi code dono jagah chalta hai:
 * **Android (Chrome):** site kholein → login → upar **Install app** (phone: More menu mein), ya Chrome menu ⋮ → *Add to Home screen*.
 * **iPhone (Safari):** site kholein → Share button → *Add to Home Screen*.
 
-Home screen pe Kharcha ka icon aa jayega aur full-screen app ki tarah khulega.
+Home screen pe Batua ka icon aa jayega aur full-screen app ki tarah khulega.
+
+## Users aur admin
+
+* **Admin** (pehla account): username `sandy`, password `APP_PASSWORD`. Profiles se pehle ka saara data isi account mein hai.
+* **Naya user:** login page par *Apna batua banayein* → admin **Sabke batue** mein Approve kare. Ya admin wahin se seedha user bana de.
+* Har user ko sirf apna data dikhta hai. Admin sabka data dekh sakta hai, badal nahi sakta. Admin login band kar sakta hai aur naya password de sakta hai.
+* Admin apna password bhool jaye to database ki `users` table mein `id = 1` ka `password_hash` khaali (`''`) kar dein, phir `APP_PASSWORD` se login hoga.
+* Purane database apne aap upgrade hote hain. Purani tables (`app_settings`, `expense_categories`, ...) waise hi rehti hain, bas use nahi hotin.
 
 ## Render settings
 
@@ -20,8 +28,8 @@ Home screen pe Kharcha ka icon aa jayega aur full-screen app ki tarah khulega.
 | Key | Kya hai |
 |---|---|
 | `DATABASE_URL` | PostgreSQL connection string (Neon / Render Postgres / Supabase) |
-| `APP_PASSWORD` | Login password. Ise set karna zaroori hai, warna app bina password ke khul jayega |
-| `SECRET_KEY` | Login cookie sign karne ke liye random string (Render khud bana deta hai) |
+| `APP_PASSWORD` | Admin ka pehla password. Zaroori hai, warna app bina login ke khul jayega. Admin app mein apna password badal de to yeh kaam nahi karta |
+| `OWNER_USERNAME`, `OWNER_NAME` | Admin ka username aur naam, sirf pehli baar account bante waqt (default `sandy`, `Sandy`) |
 | `APP_TIMEZONE` | Default `Asia/Kolkata` |
 
 Start command: `python app.py` · Health check: `/healthz`
@@ -42,7 +50,7 @@ App mein **Lists & Backup** tab → purani `.json` backup, `.db` file ya Excel `
 
 ## Backups
 
-Har add/edit/delete pe ek auto backup database ki `app_backups` table mein banta hai (last 40 auto + saare manual).
+Har add/edit/delete pe ek auto backup database ki `app_backups` table mein banta hai (har user ke last 40 auto + saare manual).
 "Backup Now" se manual backup, aur JSON/Excel download bhi kar sakte hain.
 
 > Personal data (backups, `.db`, `.json` exports) kabhi bhi is repo mein commit na karein.

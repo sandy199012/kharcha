@@ -1,7 +1,7 @@
-// Kharcha service worker: caches app shell only. Data (/api/*) always comes live from the server.
-const CACHE = "kharcha-shell-v2";
+// Batua service worker: caches app shell only. Data (/api/*) always comes live from the server.
+const CACHE = "batua-shell-v3";
 const SHELL = [
-  "/static/logo.svg?v=2", "/static/icons/icon-192.png?v=2", "/static/icons/icon-512.png?v=2",
+  "/static/batua.svg", "/static/icons/icon-192.png?v=2", "/static/icons/icon-512.png?v=2",
   "/static/fonts/anek-latin.woff2", "/static/fonts/anek-rupee.woff2", "/manifest.webmanifest",
 ];
 

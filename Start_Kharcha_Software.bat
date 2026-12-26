@@ -1,10 +1,10 @@
 @echo off
-title Kharcha and Len-Den Local Software
+title Batua Local Software
 cd /d "%~dp0"
 color 0A
 
 echo ============================================================
-echo   KHARCHA ^& LEN-DEN LOCAL SOFTWARE (1-CLICK LAUNCHER)
+echo   BATUA LOCAL SOFTWARE (1-CLICK LAUNCHER)
 echo ============================================================
 echo.
 

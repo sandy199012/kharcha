@@ -46,13 +46,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp android/app/build/outputs/apk/release/app-release.apk Kharcha.apk
+          cp android/app/build/outputs/apk/release/app-release.apk Batua.apk
           gh release delete android-latest --yes --cleanup-tag || true
-          gh release create android-latest Kharcha.apk \
-            --title "Kharcha Android app (build ${{ github.run_number }})" \
-            --notes "Phone pe Kharcha.apk download karke install karein."
+          gh release create android-latest Batua.apk \
+            --title "Batua Android app (build ${{ github.run_number }})" \
+            --notes "Phone pe Batua.apk download karke install karein."
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Kharcha-apk
-          path: Kharcha.apk
+          name: Batua-apk
+          path: Batua.apk

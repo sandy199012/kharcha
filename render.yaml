@@ -16,7 +16,5 @@ services:
         sync: false
       - key: APP_PASSWORD
         sync: false
-      - key: SECRET_KEY
-        generateValue: true
       - key: APP_TIMEZONE
         value: Asia/Kolkata
