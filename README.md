@@ -3,7 +3,7 @@
 Personal expense, daily kharcha, grocery and udhar (len-den) tracker.
 Ek hi code dono jagah chalta hai:
 
-* **Cloud (Render)** – mobile + laptop dono se kahin se bhi. Data PostgreSQL mein.
+* **Cloud (Render ya Vercel)** – mobile + laptop dono se kahin se bhi. Data PostgreSQL mein.
 * **Local (Windows)** – `Start_Kharcha_Software.bat` double-click. Data `data/kharcha_local.db` (SQLite) mein.
 
 ## Phone pe app ki tarah install (Android / iPhone)
@@ -25,6 +25,16 @@ Home screen pe Kharcha ka icon aa jayega aur full-screen app ki tarah khulega.
 | `APP_TIMEZONE` | Default `Asia/Kolkata` |
 
 Start command: `python app.py` · Health check: `/healthz`
+
+## Vercel settings
+
+`vercel.json` mein sab likha hai (free Hobby plan, Singapore). `api/index.py` wahi `app.py` Vercel Function ki tarah chalata hai, aur sirf `main` branch deploy hoti hai.
+
+1. Vercel mein **Add New → Project** se yeh repo import karein.
+2. **Environment Variables** mein `DATABASE_URL` aur `APP_PASSWORD` daalein (upar wali table). Render wala hi `DATABASE_URL` dene par data wahi rahega.
+3. **Deploy** dabayein. Baad mein koi variable badle to **Redeploy** karna padta hai.
+
+Ek upload lagbhag 3 MB tak ka ho sakta hai (Vercel ki 4.5 MB request limit). Vercel par app khulne par startup backup nahi banta, har badlav wala auto backup banta hai.
 
 ## Purana data laana
 

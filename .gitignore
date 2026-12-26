@@ -9,3 +9,5 @@ backups/
 # personal data exports
 *_backup_*.json
 __pycache__/
+public/
+.vercel/

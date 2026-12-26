@@ -30,8 +30,6 @@ MAX_AUTO_BACKUPS = int(os.environ.get("MAX_AUTO_BACKUPS", "40"))
 if USE_PG:
     import psycopg
     from psycopg.rows import dict_row
-else:
-    os.makedirs(DATA_DIR, exist_ok=True)
 
 
 def now() -> datetime:
@@ -88,6 +86,7 @@ def get_conn():
     if USE_PG:
         raw = _pg_connect()
     else:
+        os.makedirs(DATA_DIR, exist_ok=True)
         raw = sqlite3.connect(DB_PATH, timeout=15.0)
         raw.row_factory = sqlite3.Row
         raw.execute("PRAGMA journal_mode=WAL;")
