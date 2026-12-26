@@ -1,6 +1,9 @@
 // Kharcha service worker: caches app shell only. Data (/api/*) always comes live from the server.
-const CACHE = "kharcha-shell-v1";
-const SHELL = ["/static/icons/icon-192.png", "/static/icons/icon-512.png", "/manifest.webmanifest"];
+const CACHE = "kharcha-shell-v2";
+const SHELL = [
+  "/static/logo.svg?v=2", "/static/icons/icon-192.png?v=2", "/static/icons/icon-512.png?v=2",
+  "/static/fonts/anek-latin.woff2", "/static/fonts/anek-rupee.woff2", "/manifest.webmanifest",
+];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
