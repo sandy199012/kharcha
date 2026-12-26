@@ -1,12 +1,11 @@
 from __future__ import annotations
 import os
 import sys
+import html
 import json
 import time
 import socket
 import base64
-import hmac
-import hashlib
 import threading
 import webbrowser
 import mimetypes
@@ -15,6 +14,7 @@ from urllib.parse import parse_qsl
 from urllib.parse import urlparse, parse_qs
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
+import accounts
 import db_engine
 import excel_exporter
 
@@ -22,50 +22,51 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 IS_CLOUD = bool(os.environ.get("PORT")) or db_engine.USE_PG
 
-# ---- Simple password login (enabled when APP_PASSWORD is set) ----
+# ---- Login (enabled when APP_PASSWORD is set; without it the app is single-user on this PC) ----
 APP_PASSWORD = os.environ.get("APP_PASSWORD", "")
-SECRET_KEY = (os.environ.get("SECRET_KEY") or hashlib.sha256(("kharcha:" + APP_PASSWORD).encode()).hexdigest()).encode()
-COOKIE_NAME = "kh_auth"
-COOKIE_DAYS = 180
-PUBLIC_PATHS = {"/login", "/healthz", "/manifest.webmanifest", "/sw.js", "/favicon.ico"}
+COOKIE_NAME = "batua_session"
 
-
-def make_token() -> str:
-    exp = str(int(time.time()) + COOKIE_DAYS * 86400)
-    sig = hmac.new(SECRET_KEY, exp.encode(), hashlib.sha256).hexdigest()
-    return f"{exp}.{sig}"
-
-
-def token_valid(tok: str) -> bool:
-    try:
-        exp, sig = tok.split(".", 1)
-        good = hmac.new(SECRET_KEY, exp.encode(), hashlib.sha256).hexdigest()
-        return hmac.compare_digest(sig, good) and int(exp) > time.time()
-    except Exception:
-        return False
-
-
-LOGIN_HTML = """<!DOCTYPE html><html lang="en-IN"><head><meta charset="UTF-8">
+AUTH_HTML = """<!DOCTYPE html><html lang="en-IN"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#0A4D3D"><link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0B6B53"><link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/static/icons/icon-192.png?v=2">
 <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png?v=2">
-<title>Kharcha Login</title>
+<title>Batua: __TITLE__</title>
 <style>@font-face{font-family:"Anek Latin";src:url("/static/fonts/anek-latin.woff2") format("woff2");font-weight:100 800;font-display:swap}
-*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px;background:#0A4D3D;font:400 17px/1.45 "Anek Latin","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color:#fff}
-form{width:min(360px,100%)}img{display:block;width:92px;height:92px;border-radius:22px;margin-bottom:22px;box-shadow:0 0 0 1px rgba(255,255,255,.2)}
-h1{font-size:38px;font-weight:750;line-height:1.1;margin:0 0 4px}p{margin:0 0 24px;color:#CBE4DB}
-label{display:block;font-weight:600;margin-bottom:6px}
-input,button{width:100%;min-height:52px;font:inherit;font-size:17px;border:0;border-radius:13px}
-input{padding:0 16px;background:#fff;color:#14231E;margin-bottom:12px}
-button{font-weight:700;background:#FFB938;color:#2B1B00;cursor:pointer}
-input:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:2px}
-.err{background:#FCE5E2;color:#8F1B14;font-weight:600;border-radius:11px;padding:10px 14px;margin-bottom:14px}</style></head>
-<body><form method="post" action="/login"><img src="/static/logo.svg?v=2" alt="">
-<h1>Kharcha</h1><p>Roz ka kharcha aur len-den, ek jagah</p>__ERR__
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:20px;background:#EDF4F0;font:400 17px/1.45 "Anek Latin","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color:#14231E}
+main{position:relative;width:min(420px,100%);background:#0B6B53;color:#fff;border-radius:30px;padding:36px 32px 32px}
+main::before{content:"";position:absolute;inset:9px;border:2px dashed rgba(255,201,92,.55);border-radius:22px;pointer-events:none}
+form{position:relative}img{display:block;width:76px;height:76px;margin:0 0 10px -8px}
+h1{font-size:42px;font-weight:750;line-height:1.05;margin:0 0 4px}p{margin:0 0 20px;color:#D6EBE3}
+label{display:block;font-weight:600;margin-bottom:5px}
+input,button{width:100%;min-height:52px;font:inherit;border:0;border-radius:13px}
+input{padding:0 16px;background:#fff;color:#14231E;margin-bottom:14px}
+button{font-weight:700;background:#FFC03D;color:#2B1B00;cursor:pointer;margin-top:4px}
+a{color:#fff;font-weight:650}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.alt{margin:18px 0 0;text-align:center}.note{font-size:15px;margin:0 0 14px}
+.err,.ok{font-weight:600;border-radius:11px;padding:10px 14px;margin-bottom:14px}
+.err{background:#FCE5E2;color:#8F1B14}.ok{background:#DDF3E6;color:#0A4D3D}</style></head>
+<body><main><form method="post" action="__ACTION__"><img src="/static/batua.svg" alt="">__BODY__</form></main></body></html>"""
+
+LOGIN_BODY = """<h1>Batua</h1><p>Apna kharcha, apna hisaab</p>__MSG__
+<label for="un">Username</label>
+<input id="un" name="username" value="__USERNAME__" autofocus required autocomplete="username" autocapitalize="none" spellcheck="false">
 <label for="pw">Password</label>
-<input type="password" id="pw" name="password" autofocus required autocomplete="current-password">
-<button type="submit">Login</button></form></body></html>"""
+<input type="password" id="pw" name="password" required autocomplete="current-password">
+<button type="submit">Login</button>
+<p class="alt">Naye hain? <a href="/signup">Apna batua banayein</a></p>"""
+
+SIGNUP_BODY = """<h1>Naya batua</h1><p>Admin ke approve karte hi aap login kar payenge.</p>__MSG__
+<label for="nm">Aapka naam</label>
+<input id="nm" name="name" value="__NAME__" maxlength="40" autofocus required autocomplete="name">
+<label for="un">Username</label>
+<input id="un" name="username" value="__USERNAME__" maxlength="30" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="jaise: rahul123">
+<label for="pw">Password</label>
+<input type="password" id="pw" name="password" minlength="6" required autocomplete="new-password" placeholder="Kam se kam 6 akshar">
+<p class="note">Aapka data doosre users ko nahi dikhega. Sirf admin use dekh sakta hai.</p>
+<button type="submit">Request bhejein</button>
+<p class="alt"><a href="/login">Login par wapas</a></p>"""
 
 
 def find_free_port(preferred=5050):
@@ -94,7 +95,7 @@ def parse_xlsx_upload(raw_bytes: bytes) -> dict:
         return "" if v is None else str(v).strip()[:10]
 
     data = {
-        "settings": {"monthly_salary": 40000, "monthly_budget_limit": 25000},
+        "settings": {},
         "expense_categories": [],
         "payment_modes": ["UPI", "Cash", "Credit Card", "Debit Card", "Bank Transfer", "Wallet"],
         "kitchen_items": [],
@@ -224,6 +225,17 @@ def parse_xlsx_upload(raw_bytes: bytes) -> dict:
     return data
 
 
+def no_formulas(state: dict) -> dict:
+    """Excel runs text that starts with "=" as a formula, so text typed by users gets a space in front."""
+    def clean(v):
+        if isinstance(v, str) and v.startswith("="):
+            return " " + v
+        if isinstance(v, dict):
+            return {k: clean(x) for k, x in v.items()}
+        return [clean(x) for x in v] if isinstance(v, list) else v
+    return clean(state)
+
+
 class KharchaHandler(BaseHTTPRequestHandler):
     def log_message(self, format, *args):
         pass  # Keep console clean
@@ -247,48 +259,112 @@ class KharchaHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
-    def _is_authed(self) -> bool:
-        if not APP_PASSWORD:
-            return True
+    def _token(self) -> str:
         for part in (self.headers.get("Cookie") or "").split(";"):
             k, _, v = part.strip().partition("=")
-            if k == COOKIE_NAME and token_valid(v):
-                return True
-        return False
+            if k == COOKIE_NAME:
+                return v
+        return ""
+
+    def _load_user(self) -> bool:
+        """Set self.user to the logged-in account (None if nobody is logged in)."""
+        self.user = accounts.user_for_token(self._token()) if APP_PASSWORD else accounts.owner()
+        return self.user is not None
+
+    def _prepare_db(self):
+        """Hook for hosts that open the database on the first request (see api/index.py)."""
+
+    def _db_ok(self, path: str) -> bool:
+        try:
+            self._prepare_db()
+            return True
+        except Exception as e:
+            print(f"Database not reachable: {type(e).__name__}: {e}", flush=True)
+            msg = "Database se connection nahi hua. Thodi der baad dobara try karein."
+            if path.startswith("/api/"):
+                self._send_json({"error": msg}, 503)
+            else:
+                self._send_html(f'<!DOCTYPE html><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><p style="font-family:sans-serif;padding:40px 20px;text-align:center">{msg}</p>', 503)
+            return False
 
     def _guard(self, path: str) -> bool:
         """Return True if request may continue; otherwise sends 401/redirect."""
-        if path in PUBLIC_PATHS or path.startswith("/static/") or self._is_authed():
+        if not self._db_ok(path):
+            return False
+        if self._load_user():
             return True
         if path.startswith("/api/"):
             self._send_json({"error": "Login required", "login": True}, 401)
         else:
-            self.send_response(302)
-            self.send_header("Location", "/login")
-            self.end_headers()
+            self._redirect("/login")
         return False
 
-    def _send_login(self, error: str = "", status=200):
-        html = LOGIN_HTML.replace("__ERR__", f'<div class="err">{error}</div>' if error else "")
-        body = html.encode("utf-8")
+    def _redirect(self, to: str, cookie: str = None):
+        self.send_response(302)
+        if cookie:
+            self.send_header("Set-Cookie", cookie)
+        self.send_header("Location", to)
+        self.end_headers()
+
+    def _send_html(self, page: str, status=200):
+        body = page.encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(body)
 
-    def _handle_login_post(self):
+    def _send_auth(self, page: str, error: str = "", ok: str = "", status=200, name="", username=""):
+        title, tpl = ("Login", LOGIN_BODY) if page == "/login" else ("Naya account", SIGNUP_BODY)
+        msg = f'<div class="err" role="alert">{html.escape(error)}</div>' if error else (f'<div class="ok" role="status">{html.escape(ok)}</div>' if ok else "")
+        body = tpl.replace("__MSG__", msg).replace("__NAME__", html.escape(name)).replace("__USERNAME__", html.escape(username))
+        self._send_html(AUTH_HTML.replace("__TITLE__", title).replace("__ACTION__", page).replace("__BODY__", body), status)
+
+    def _handle_auth_post(self, path: str):
         length = int(self.headers.get("Content-Length", 0))
-        form = dict(parse_qsl(self.rfile.read(length).decode("utf-8"))) if length > 0 else {}
-        if APP_PASSWORD and hmac.compare_digest(form.get("password", "").encode(), APP_PASSWORD.encode()):
-            secure = "; Secure" if self.headers.get("X-Forwarded-Proto", "") == "https" else ""
-            self.send_response(302)
-            self.send_header("Set-Cookie", f"{COOKIE_NAME}={make_token()}; Max-Age={COOKIE_DAYS*86400}; Path=/; HttpOnly; SameSite=Lax{secure}")
-            self.send_header("Location", "/")
-            self.end_headers()
+        if length > 10_000:
+            self._send_json({"error": "Too large"}, 413)
             return
-        time.sleep(1.0)
-        self._send_login("Galat password, dobara try karein.", 401)
+        if not self._db_ok(path):
+            return
+        form = dict(parse_qsl(self.rfile.read(length).decode("utf-8", "replace"))) if length > 0 else {}
+        username, password = form.get("username", ""), form.get("password", "")
+        try:
+            if path == "/signup":
+                accounts.create_user(form.get("name"), username, password, "pending")
+                self._send_auth("/login", ok="Request bhej di. Admin approve kar de, phir yahan se login karein.", username=username.strip().lower())
+                return
+            token = accounts.login(username, password, APP_PASSWORD)
+        except accounts.AccountError as e:
+            time.sleep(1.0)
+            self._send_auth(path, str(e), status=400 if path == "/signup" else 401, name=form.get("name", ""), username=username)
+            return
+        secure = "; Secure" if self.headers.get("X-Forwarded-Proto", "") == "https" else ""
+        self._redirect("/", f"{COOKIE_NAME}={token}; Max-Age={accounts.SESSION_DAYS*86400}; Path=/; HttpOnly; SameSite=Lax{secure}")
+
+    def _state(self, user: dict = None) -> dict:
+        """App data for the logged-in person, or for `user` when the admin is looking at them."""
+        state = db_engine.get_full_state((user or self.user)["id"])
+        state["me"] = {k: self.user[k] for k in ("id", "username", "name", "role", "theme")}
+        state["login_on"] = bool(APP_PASSWORD)
+        state["viewing"] = {"id": user["id"], "name": user["name"]} if user else None
+        return state
+
+    def _is_admin(self) -> bool:
+        return self.user["role"] == "admin"
+
+    def _viewed_user(self, query: str):
+        """The account named by ?user=ID (admin only), or None for one's own data."""
+        wanted = parse_qs(query).get("user", [""])[0]
+        if not wanted or wanted == str(self.user["id"]):
+            return None
+        if not self._is_admin():
+            raise PermissionError("Sirf admin doosron ka data dekh sakta hai.")
+        user = accounts.get_user(int(wanted)) if wanted.isdigit() else None
+        if not user:
+            raise ValueError("Yeh user nahi mila.")
+        return user
 
     def _serve_static(self, path: str):
         rel = path.lstrip("/")
@@ -328,22 +404,23 @@ class KharchaHandler(BaseHTTPRequestHandler):
         if path == "/healthz":
             self._send_json({"ok": True})
             return
-        if path == "/login":
-            if self._is_authed() and APP_PASSWORD:
-                self.send_response(302); self.send_header("Location", "/"); self.end_headers()
-                return
-            self._send_login()
-            return
-        if path == "/logout":
-            self.send_response(302)
-            self.send_header("Set-Cookie", f"{COOKIE_NAME}=; Max-Age=0; Path=/")
-            self.send_header("Location", "/login")
-            self.end_headers()
-            return
-        if not self._guard(path):
-            return
         if path in ("/manifest.webmanifest", "/sw.js", "/favicon.ico") or path.startswith("/static/"):
             self._serve_static(path)
+            return
+        if path in ("/login", "/signup"):
+            if not self._db_ok(path):
+                return
+            if self._load_user():
+                self._redirect("/")
+            else:
+                self._send_auth(path)
+            return
+        if path == "/logout":
+            if APP_PASSWORD and self._db_ok(path):
+                accounts.logout(self._token())
+            self._redirect("/login", f"{COOKIE_NAME}=; Max-Age=0; Path=/")
+            return
+        if not self._guard(path):
             return
 
         if path == "/" or path == "/index.html":
@@ -354,23 +431,40 @@ class KharchaHandler(BaseHTTPRequestHandler):
 
         if path == "/api/state":
             try:
-                self._send_json(db_engine.get_full_state())
+                self._send_json(self._state(self._viewed_user(parsed.query)))
+            except PermissionError as e:
+                self._send_json({"error": str(e)}, 403)
             except Exception as e:
                 self._send_json({"error": str(e)}, 500)
             return
 
         if path == "/api/export/excel":
             try:
-                state = db_engine.get_full_state()
-                xlsx_bytes, fname, ctype = excel_exporter.generate_excel_bytes(state)
+                user = self._viewed_user(parsed.query)
+                state = db_engine.get_full_state((user or self.user)["id"])
+                xlsx_bytes, fname, ctype = excel_exporter.generate_excel_bytes(no_formulas(state))
+                if user:
+                    fname = f"{user['username']}_{fname}"
                 self._send_bytes(xlsx_bytes, ctype, fname)
+            except PermissionError as e:
+                self._send_json({"error": str(e)}, 403)
+            except Exception as e:
+                self._send_json({"error": str(e)}, 500)
+            return
+
+        if path == "/api/admin/users":
+            if not self._is_admin():
+                self._send_json({"error": "Yeh sirf admin ke liye hai."}, 403)
+                return
+            try:
+                self._send_json({"users": accounts.overview()})
             except Exception as e:
                 self._send_json({"error": str(e)}, 500)
             return
 
         if path == "/api/export/json":
             try:
-                info = db_engine.create_backup(mode="manual")
+                info = db_engine.create_backup(self.user["id"], "manual")
                 self._send_bytes(info["json"].encode("utf-8"), "application/json; charset=utf-8", info["filename"])
             except Exception as e:
                 self._send_json({"error": str(e)}, 500)
@@ -381,66 +475,90 @@ class KharchaHandler(BaseHTTPRequestHandler):
     def do_POST(self):
         parsed = urlparse(self.path)
         path = parsed.path
-        if path == "/login":
-            self._handle_login_post()
+        if path in ("/login", "/signup"):
+            self._handle_auth_post(path)
             return
         if not self._guard(path):
             return
         try:
             body = self._read_json()
+            uid = self.user["id"]
+
+            if path == "/api/profile":
+                accounts.update_profile(uid, body.get("name"), body.get("theme"))
+                self._load_user()
+                self._send_json({"ok": True, "state": self._state()})
+                return
+
+            if path == "/api/password":
+                accounts.change_password(uid, body.get("current"), body.get("new"), APP_PASSWORD, self._token())
+                self._send_json({"ok": True})
+                return
+
+            if path == "/api/admin/users" or path.startswith("/api/admin/users/"):
+                if not self._is_admin():
+                    self._send_json({"error": "Yeh sirf admin ke liye hai."}, 403)
+                    return
+                target = path[len("/api/admin/users"):].strip("/")
+                if target:
+                    accounts.admin_action(int(target), body.get("action"), body.get("password"))
+                else:
+                    accounts.create_user(body.get("name"), body.get("username"), body.get("password"), "active")
+                self._send_json({"ok": True, "users": accounts.overview()})
+                return
 
             if path == "/api/expense":
                 amt = body.get("amount")
-                amt_val = float(amt) if amt is not None and str(amt).strip() != "" else None
+                amt_val = db_engine.number(amt) if amt is not None and str(amt).strip() != "" else None
                 with db_engine.get_conn() as conn:
                     conn.execute(
-                        "INSERT INTO expense_log (date, category, description, payment_mode, amount) VALUES (?, ?, ?, ?, ?)",
-                        (body["date"], body["category"], body.get("description", ""), body.get("payment_mode", "UPI"), amt_val)
+                        "INSERT INTO expense_log (user_id, date, category, description, payment_mode, amount) VALUES (?, ?, ?, ?, ?, ?)",
+                        (uid, body["date"], body["category"], body.get("description", ""), body.get("payment_mode", "UPI"), amt_val)
                     )
-                db_engine.create_backup("auto")
-                self._send_json({"ok": True, "state": db_engine.get_full_state()})
+                db_engine.create_backup(self.user["id"], "auto")
+                self._send_json({"ok": True, "state": self._state()})
                 return
 
             if path == "/api/daily":
                 with db_engine.get_conn() as conn:
                     conn.execute(
-                        "INSERT INTO daily_kharcha (date, item_name, category, description, payment_mode, amount) VALUES (?, ?, ?, ?, ?, ?)",
-                        (body["date"], body["item_name"], body.get("category", "Other Expenses"), body.get("description", ""), body.get("payment_mode", "UPI"), float(body["amount"]))
+                        "INSERT INTO daily_kharcha (user_id, date, item_name, category, description, payment_mode, amount) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                        (uid, body["date"], body["item_name"], body.get("category", "Other Expenses"), body.get("description", ""), body.get("payment_mode", "UPI"), db_engine.number(body["amount"]))
                     )
-                db_engine.create_backup("auto")
-                self._send_json({"ok": True, "state": db_engine.get_full_state()})
+                db_engine.create_backup(self.user["id"], "auto")
+                self._send_json({"ok": True, "state": self._state()})
                 return
 
             if path == "/api/grocery":
                 with db_engine.get_conn() as conn:
                     conn.execute(
-                        "INSERT INTO grocery_list (date, item_name, quantity, unit, total_price, category, notes) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                        (body["date"], body["item_name"], float(body["quantity"]), body.get("unit", "kg"), float(body["total_price"]), body.get("category", "Other"), body.get("notes", ""))
+                        "INSERT INTO grocery_list (user_id, date, item_name, quantity, unit, total_price, category, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                        (uid, body["date"], body["item_name"], db_engine.number(body["quantity"]), body.get("unit", "kg"), db_engine.number(body["total_price"]), body.get("category", "Other"), body.get("notes", ""))
                     )
-                db_engine.create_backup("auto")
-                self._send_json({"ok": True, "state": db_engine.get_full_state()})
+                db_engine.create_backup(self.user["id"], "auto")
+                self._send_json({"ok": True, "state": self._state()})
                 return
 
             if path == "/api/lenden":
                 with db_engine.get_conn() as conn:
                     conn.execute(
-                        "INSERT INTO len_den (date, person_name, type, amount, payment_mode, expected_return_date, notes) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                        (body["date"], body["person_name"].strip(), body["type"], float(body["amount"]), body.get("payment_mode", "UPI"), body.get("expected_return_date", ""), body.get("notes", ""))
+                        "INSERT INTO len_den (user_id, date, person_name, type, amount, payment_mode, expected_return_date, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                        (uid, body["date"], body["person_name"].strip(), body["type"], db_engine.number(body["amount"]), body.get("payment_mode", "UPI"), body.get("expected_return_date", ""), body.get("notes", ""))
                     )
-                db_engine.create_backup("auto")
-                self._send_json({"ok": True, "state": db_engine.get_full_state()})
+                db_engine.create_backup(self.user["id"], "auto")
+                self._send_json({"ok": True, "state": self._state()})
                 return
 
             if path == "/api/budget":
                 with db_engine.get_conn() as conn:
                     if "monthly_salary" in body:
-                        conn.execute("INSERT OR REPLACE INTO app_settings (key, value) VALUES ('monthly_salary', ?)", (str(float(body["monthly_salary"])),))
+                        conn.execute("INSERT OR REPLACE INTO user_settings (user_id, key, value) VALUES (?, 'monthly_salary', ?)", (uid, str(db_engine.number(body["monthly_salary"])),))
                     if "monthly_budget_limit" in body:
-                        conn.execute("INSERT OR REPLACE INTO app_settings (key, value) VALUES ('monthly_budget_limit', ?)", (str(float(body["monthly_budget_limit"])),))
+                        conn.execute("INSERT OR REPLACE INTO user_settings (user_id, key, value) VALUES (?, 'monthly_budget_limit', ?)", (uid, str(db_engine.number(body["monthly_budget_limit"])),))
                     for item in body.get("category_limits", []):
-                        conn.execute("UPDATE expense_categories SET budget_limit = ? WHERE id = ?", (float(item["budget_limit"]), int(item["id"])))
-                db_engine.create_backup("auto")
-                self._send_json({"ok": True, "state": db_engine.get_full_state()})
+                        conn.execute("UPDATE user_categories SET budget_limit = ? WHERE id = ? AND user_id = ?", (db_engine.number(item["budget_limit"]), int(item["id"]), uid))
+                db_engine.create_backup(self.user["id"], "auto")
+                self._send_json({"ok": True, "state": self._state()})
                 return
 
             if path == "/api/lists":
@@ -448,45 +566,45 @@ class KharchaHandler(BaseHTTPRequestHandler):
                 with db_engine.get_conn() as conn:
                     if kind == "category":
                         name = body["name"].strip()
-                        lim = float(body.get("budget_limit", 0))
-                        max_ord = db_engine._first(conn.execute("SELECT COALESCE(MAX(sort_order), 0) FROM expense_categories").fetchone()) or 0
-                        conn.execute("INSERT OR IGNORE INTO expense_categories (name, budget_limit, sort_order) VALUES (?, ?, ?)", (name, lim, max_ord + 1))
+                        lim = db_engine.number(body.get("budget_limit", 0))
+                        max_ord = db_engine._first(conn.execute("SELECT COALESCE(MAX(sort_order), 0) FROM user_categories WHERE user_id = ?", (uid,)).fetchone()) or 0
+                        conn.execute("INSERT OR IGNORE INTO user_categories (user_id, name, budget_limit, sort_order) VALUES (?, ?, ?, ?)", (uid, name, lim, max_ord + 1))
                     elif kind == "kitchen":
                         conn.execute(
-                            "INSERT OR REPLACE INTO kitchen_items (name, category, unit) VALUES (?, ?, ?)",
-                            (body["name"].strip(), body["category"].strip(), body["unit"].strip())
+                            "INSERT OR REPLACE INTO user_kitchen_items (user_id, name, category, unit) VALUES (?, ?, ?, ?)",
+                            (uid, body["name"].strip(), body["category"].strip(), body["unit"].strip())
                         )
                     elif kind == "daily":
                         conn.execute(
-                            "INSERT OR REPLACE INTO daily_items (name, category) VALUES (?, ?)",
-                            (body["name"].strip(), body["category"].strip())
+                            "INSERT OR REPLACE INTO user_daily_items (user_id, name, category) VALUES (?, ?, ?)",
+                            (uid, body["name"].strip(), body["category"].strip())
                         )
-                db_engine.create_backup("auto")
-                self._send_json({"ok": True, "state": db_engine.get_full_state()})
+                db_engine.create_backup(self.user["id"], "auto")
+                self._send_json({"ok": True, "state": self._state()})
                 return
 
             if path == "/api/backup":
-                info = db_engine.create_backup(mode="manual")
-                self._send_json({"ok": True, "backup": info, "state": db_engine.get_full_state()})
+                info = db_engine.create_backup(self.user["id"], "manual")
+                self._send_json({"ok": True, "backup": info, "state": self._state()})
                 return
 
             if path == "/api/restore":
                 if "filename" in body:
-                    res = db_engine.restore_from_backup_file(body["filename"])
-                    self._send_json({"ok": True, "result": res, "state": db_engine.get_full_state()})
+                    res = db_engine.restore_from_backup_file(uid, body["filename"])
+                    self._send_json({"ok": True, "result": res, "state": self._state()})
                     return
                 elif "file_b64" in body:
                     fname = body.get("upload_name", "upload.json").lower()
                     raw = base64.b64decode(body["file_b64"])
                     if fname.endswith(".xlsx"):
                         parsed_data = parse_xlsx_upload(raw)
-                        res = db_engine.restore_from_json_dict(parsed_data)
+                        res = db_engine.restore_from_json_dict(uid, parsed_data)
                     elif fname.endswith(".db"):
-                        res = db_engine.restore_from_json_dict(db_engine.sqlite_bytes_to_dict(raw))
+                        res = db_engine.restore_from_json_dict(uid, db_engine.sqlite_bytes_to_dict(raw))
                     else:
                         parsed_data = json.loads(raw.decode("utf-8"))
-                        res = db_engine.restore_from_json_dict(parsed_data)
-                    self._send_json({"ok": True, "result": res, "state": db_engine.get_full_state()})
+                        res = db_engine.restore_from_json_dict(uid, parsed_data)
+                    self._send_json({"ok": True, "result": res, "state": self._state()})
                     return
 
             if path == "/api/shutdown":
@@ -516,31 +634,31 @@ class KharchaHandler(BaseHTTPRequestHandler):
             with db_engine.get_conn() as conn:
                 if res_name == "expense":
                     amt = body.get("amount")
-                    amt_val = float(amt) if amt is not None and str(amt).strip() != "" else None
+                    amt_val = db_engine.number(amt) if amt is not None and str(amt).strip() != "" else None
                     conn.execute(
-                        "UPDATE expense_log SET date=?, category=?, description=?, payment_mode=?, amount=? WHERE id=?",
-                        (body["date"], body["category"], body.get("description", ""), body.get("payment_mode", "UPI"), amt_val, rec_id)
+                        "UPDATE expense_log SET date=?, category=?, description=?, payment_mode=?, amount=? WHERE id=? AND user_id=?",
+                        (body["date"], body["category"], body.get("description", ""), body.get("payment_mode", "UPI"), amt_val, rec_id, self.user["id"])
                     )
                 elif res_name == "daily":
                     conn.execute(
-                        "UPDATE daily_kharcha SET date=?, item_name=?, category=?, description=?, payment_mode=?, amount=? WHERE id=?",
-                        (body["date"], body["item_name"], body.get("category", "Other Expenses"), body.get("description", ""), body.get("payment_mode", "UPI"), float(body["amount"]), rec_id)
+                        "UPDATE daily_kharcha SET date=?, item_name=?, category=?, description=?, payment_mode=?, amount=? WHERE id=? AND user_id=?",
+                        (body["date"], body["item_name"], body.get("category", "Other Expenses"), body.get("description", ""), body.get("payment_mode", "UPI"), db_engine.number(body["amount"]), rec_id, self.user["id"])
                     )
                 elif res_name == "grocery":
                     conn.execute(
-                        "UPDATE grocery_list SET date=?, item_name=?, quantity=?, unit=?, total_price=?, category=?, notes=? WHERE id=?",
-                        (body["date"], body["item_name"], float(body["quantity"]), body.get("unit", "kg"), float(body["total_price"]), body.get("category", "Other"), body.get("notes", ""), rec_id)
+                        "UPDATE grocery_list SET date=?, item_name=?, quantity=?, unit=?, total_price=?, category=?, notes=? WHERE id=? AND user_id=?",
+                        (body["date"], body["item_name"], db_engine.number(body["quantity"]), body.get("unit", "kg"), db_engine.number(body["total_price"]), body.get("category", "Other"), body.get("notes", ""), rec_id, self.user["id"])
                     )
                 elif res_name == "lenden":
                     conn.execute(
-                        "UPDATE len_den SET date=?, person_name=?, type=?, amount=?, payment_mode=?, expected_return_date=?, notes=? WHERE id=?",
-                        (body["date"], body["person_name"].strip(), body["type"], float(body["amount"]), body.get("payment_mode", "UPI"), body.get("expected_return_date", ""), body.get("notes", ""), rec_id)
+                        "UPDATE len_den SET date=?, person_name=?, type=?, amount=?, payment_mode=?, expected_return_date=?, notes=? WHERE id=? AND user_id=?",
+                        (body["date"], body["person_name"].strip(), body["type"], db_engine.number(body["amount"]), body.get("payment_mode", "UPI"), body.get("expected_return_date", ""), body.get("notes", ""), rec_id, self.user["id"])
                     )
                 else:
                     self._send_json({"error": "Unknown resource"}, 404)
                     return
-            db_engine.create_backup("auto")
-            self._send_json({"ok": True, "state": db_engine.get_full_state()})
+            db_engine.create_backup(self.user["id"], "auto")
+            self._send_json({"ok": True, "state": self._state()})
         except Exception as e:
             self._send_json({"error": str(e)}, 400)
 
@@ -565,9 +683,9 @@ class KharchaHandler(BaseHTTPRequestHandler):
             return
         try:
             with db_engine.get_conn() as conn:
-                conn.execute(f"DELETE FROM {tbl} WHERE id = ?", (rec_id,))
-            db_engine.create_backup("auto")
-            self._send_json({"ok": True, "state": db_engine.get_full_state()})
+                conn.execute(f"DELETE FROM {tbl} WHERE id = ? AND user_id = ?", (rec_id, self.user["id"]))
+            db_engine.create_backup(self.user["id"], "auto")
+            self._send_json({"ok": True, "state": self._state()})
         except Exception as e:
             self._send_json({"error": str(e)}, 400)
 
@@ -585,9 +703,9 @@ def open_browser_url(url: str):
         pass
 
 
-SETUP_HTML = """<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Kharcha setup</title></head>
+SETUP_HTML = """<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Batua setup</title></head>
 <body style="font-family:system-ui,sans-serif;background:#F4F5F2;color:#14231E;padding:40px 20px;text-align:center">
-<h2>Kharcha setup baaki hai</h2><p>__WHERE__</p>
+<h2>Batua setup baaki hai</h2><p>__WHERE__</p>
 <p><code>__MISSING__</code></p><p>__AFTER__</p></body></html>"""
 
 
@@ -643,14 +761,14 @@ def main():
             return
     db_engine.init_db()
     try:
-        db_engine.create_backup(mode="startup")
+        db_engine.create_backup(db_engine.OWNER_ID, "startup")
     except Exception as e:
         print("Startup backup note:", e)
 
     if IS_CLOUD:
         port = int(os.environ.get("PORT", "10000"))
         server = ThreadingHTTPServer(("0.0.0.0", port), KharchaHandler)
-        print(f"Kharcha cloud server running on port {port} | DB: {'PostgreSQL' if db_engine.USE_PG else 'SQLite'} | Login: {'ON' if APP_PASSWORD else 'OFF'}", flush=True)
+        print(f"Batua cloud server running on port {port} | DB: {'PostgreSQL' if db_engine.USE_PG else 'SQLite'} | Login: {'ON' if APP_PASSWORD else 'OFF'}", flush=True)
         server.serve_forever()
         return
 
@@ -658,7 +776,7 @@ def main():
     server = ThreadingHTTPServer(("127.0.0.1", port), KharchaHandler)
     url = f"http://127.0.0.1:{port}"
     print("\n============================================================")
-    print("  KHARCHA & LEN-DEN SOFTWARE IS RUNNING!")
+    print("  BATUA SOFTWARE IS RUNNING!")
     print(f"  Browser URL  : {url}")
     print(f"  Database     : {db_engine.DB_PATH}")
     print("============================================================\n")

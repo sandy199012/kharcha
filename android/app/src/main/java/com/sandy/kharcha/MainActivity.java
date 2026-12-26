@@ -29,7 +29,7 @@ import android.widget.ProgressBar;
 import android.widget.Toast;
 
 /**
- * Kharcha Android app: a full-screen WebView around the Kharcha web app.
+ * Batua Android app: a full-screen WebView around the Batua web app.
  * All data stays on the server, so this shell rarely needs updating.
  */
 public class MainActivity extends Activity {

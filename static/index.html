@@ -3,40 +3,69 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<meta name="theme-color" content="#0A4D3D" />
+<meta name="theme-color" content="#0B6B53" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<meta name="apple-mobile-web-app-title" content="Kharcha" />
+<meta name="apple-mobile-web-app-title" content="Batua" />
 <link rel="manifest" href="/manifest.webmanifest" />
 <link rel="icon" href="/static/icons/icon-192.png?v=2" />
 <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png?v=2" />
 <link rel="preload" href="/static/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin />
-<title>Kharcha & Len-Den</title>
+<title>Batua</title>
+<script>
+  // Last used theme, so the page does not flash green before the profile loads
+  try { document.documentElement.dataset.theme = localStorage.getItem("theme") || "hara"; } catch (e) {}
+</script>
 <style>
   @font-face { font-family: "Anek Latin"; src: url("/static/fonts/anek-latin.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
   @font-face { font-family: "Anek Latin"; src: url("/static/fonts/anek-rupee.woff2") format("woff2"); font-weight: 100 800; font-display: swap; unicode-range: U+20B9; }
+  /* One set of variables per theme. Data colours (bills, daily, grocery) stay the same meaning everywhere. */
   :root {
     color-scheme: light;
-    --deep: #0A4D3D;
-    --deep-2: #0E5F4B;
-    --primary: #0B6B53;
-    --accent: #FFB938;
+    --leather: #0B6B53;      /* wallet: hero, phone top bar */
+    --leather-text: #D6EBE3;
+    --stitch: rgba(255,201,92,.55);
+    --primary: #0B6B53;  --primary-hover: #084D3C;  --on-primary: #fff;
+    --tint: #DDF0E8;         /* active menu item */
+    --accent: #FFC03D;
     --bills: #0B7A5E;
     --daily: #3B6FE0;
     --groc: #E08A00;
-    --udhar: #A84A12;
-    --bg: #F4F5F2;
+    --udhar: #C2472E;
+    --bg: #EDF4F0;
     --card: #FFFFFF;
-    --soft: #F1F4F1;
-    --border: #E0E5E0;
+    --field: #FFFFFF;  --field-border: #C6D2CB;
+    --soft: #F1F6F3;
+    --border: #DCE6E0;
     --text: #14231E;
-    --muted: #5A6963;
+    --muted: #55665F;
     --good: #0F6E47;  --good-bg: #DDF3E6;
     --bad: #B3261E;   --bad-bg: #FCE5E2;
     --warn: #865200;  --warn-bg: #FFF0CF;
-    --r: 16px;
+    --grey: #4B5A54;  --grey-bg: #E8EFEB;
+    --col: #A9CFC1;
+    --r: 18px;
     --bottom-nav: 0px;
+  }
+  [data-theme="neela"] {
+    --leather: #1F4B9C; --leather-text: #D8E4FA; --primary: #1F4B9C; --primary-hover: #163876; --tint: #DEE8FA;
+    --bg: #EEF3FB; --soft: #F2F6FC; --border: #DAE3F0; --field-border: #C3CFE1; --text: #141E30; --muted: #55627A;
+    --grey: #4A5670; --grey-bg: #E7EDF6; --col: #B1C6EA; --bills: #1F5FC4; --daily: #0E8F86;
+  }
+  [data-theme="jamuni"] {
+    --leather: #6B2A6E; --leather-text: #F0DCF1; --primary: #6B2A6E; --primary-hover: #4E1D51; --tint: #F2E1F3;
+    --bg: #F8F1F8; --soft: #FAF5FA; --border: #EADDEB; --field-border: #D8C6D9; --text: #281629; --muted: #705C72;
+    --grey: #64506A; --grey-bg: #F0E6F1; --col: #D9B9DB; --bills: #8E3D92;
+  }
+  [data-theme="raat"] {
+    color-scheme: dark;
+    --leather: #0D5442; --leather-text: #CBE6DC; --primary: #46C79F; --primary-hover: #6AD7B5; --on-primary: #06251C; --tint: #17382E;
+    --bills: #37B48D; --daily: #7BA0F5; --groc: #EBA030; --udhar: #F08A6E;
+    --bg: #0E1513; --card: #18211E; --field: #111917; --field-border: #3A4A44; --soft: #1F2A26; --border: #2A3732;
+    --text: #EAF2EE; --muted: #9DB0A8;
+    --good: #6BD6A0; --good-bg: #15382A; --bad: #FF9A8E; --bad-bg: #452320; --warn: #FFCB6B; --warn-bg: #40310F;
+    --grey: #B4C4BD; --grey-bg: #2A3732; --col: #2C5C4C;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; }
   html { -webkit-text-size-adjust: 100%; }
@@ -52,21 +81,25 @@
   /* ---- App shell: sidebar on laptop, top bar + bottom nav on phone ---- */
   .side {
     position: fixed; inset: 0 auto 0 0; width: 244px; z-index: 120;
-    background: var(--deep); color: #fff; padding: 22px 14px;
+    background: var(--card); border-right: 1px solid var(--border); padding: 20px 14px;
     display: flex; flex-direction: column; gap: 4px; overflow-y: auto;
   }
-  .brand { display: flex; align-items: center; gap: 12px; padding: 0 8px 20px; }
-  .brand img { width: 46px; height: 46px; border-radius: 12px; box-shadow: 0 0 0 1px rgba(255,255,255,.18); }
-  .brand strong { display: block; font-size: 22px; font-weight: 700; line-height: 1.1; }
-  .brand span { font-size: 14px; color: #BFDCD2; }
+  .brand { display: flex; align-items: center; gap: 12px; padding: 0 8px 16px; }
+  .mark { background: var(--leather); border-radius: 13px; padding: 6px; }
+  .brand .mark { width: 48px; height: 48px; }
+  .brand strong { font-size: 27px; font-weight: 750; line-height: 1; }
   .side .nav-item {
     display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px;
-    padding: 8px 12px; border: 0; border-radius: 11px; background: none; color: #D3E8E0;
+    padding: 8px 12px; border: 0; border-radius: 12px; background: none; color: var(--text);
     font-size: 16px; font-weight: 500; text-align: left; text-decoration: none; cursor: pointer;
   }
-  .side .nav-item:hover { background: rgba(255,255,255,.08); color: #fff; }
-  .side .nav-item.active { background: #fff; color: var(--deep); font-weight: 650; }
-  .side hr { border: 0; border-top: 1px solid rgba(255,255,255,.16); margin: 12px 8px; }
+  .side .nav-item .i { color: var(--muted); }
+  .side .nav-item:hover { background: var(--soft); }
+  .side .nav-item.active { background: var(--tint); font-weight: 650; }
+  .side .nav-item.active .i { color: var(--primary); }
+  .side .count { margin-left: auto; background: var(--accent); color: #2B1B00; border-radius: 99px; min-width: 24px; padding: 0 7px; text-align: center; font-size: 14px; font-weight: 700; }
+  .side .count:empty { display: none; }
+  .side hr { border: 0; border-top: 1px solid var(--border); margin: 10px 8px; }
   .scrim { display: none; }
 
   .main { margin-left: 244px; }
@@ -75,7 +108,12 @@
     padding: max(18px, env(safe-area-inset-top)) 28px 12px;
     display: flex; align-items: center; gap: 12px;
   }
-  .topbar img { display: none; }
+  .topbar .mark { display: none; }
+  .avatar {
+    width: 44px; height: 44px; flex: none; border: 0; border-radius: 50%; background: var(--leather); color: #fff;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 700; text-transform: uppercase;
+  }
+  button.avatar { cursor: pointer; }
   .topbar h1 { flex: 1; font-size: 28px; font-weight: 700; line-height: 1.15; }
   .month { position: relative; display: flex; align-items: center; }
   .month .i { position: absolute; left: 12px; width: 18px; height: 18px; pointer-events: none; }
@@ -95,8 +133,8 @@
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   }
   .btn:active { transform: translateY(1px); }
-  .btn-primary { background: var(--primary); color: #fff; }
-  .btn-primary:hover { background: var(--deep); }
+  .btn-primary { background: var(--primary); color: var(--on-primary); }
+  .btn-primary:hover { background: var(--primary-hover); }
   .btn-light { background: var(--card); border-color: var(--border); color: var(--text); }
   .btn-light:hover { background: var(--soft); }
   .btn-sm { min-height: 38px; padding: 4px 12px; font-size: 15px; }
@@ -111,23 +149,27 @@
 
   /* ---- Dashboard ---- */
   .hero {
-    background: var(--deep); color: #fff; border-radius: 22px; padding: 28px 30px;
+    position: relative; background: var(--leather); color: #fff; border-radius: 26px; padding: 34px 36px;
     display: grid; grid-template-columns: 1.25fr 1fr; gap: 28px 44px; align-items: center; margin-bottom: 16px;
   }
-  .hero .lbl { font-size: 16px; color: #CBE4DB; }
+  /* wallet stitching */
+  .hero::before { content: ""; position: absolute; inset: 9px; border: 2px dashed var(--stitch); border-radius: 18px; pointer-events: none; }
+  .hero > * { position: relative; }
+  .hero .lbl { font-size: 16px; color: var(--leather-text); }
   .hero .amt { font-size: clamp(44px, 6vw, 64px); font-weight: 750; line-height: 1.05; margin: 2px 0 16px; }
   .meter { height: 12px; border-radius: 99px; background: rgba(255,255,255,.18); overflow: hidden; }
   .meter i { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
   .meter.over i { background: #FF8A75; }
-  .hero .note { margin-top: 10px; color: #E4F1EC; }
+  .hero .note { margin-top: 10px; color: var(--leather-text); }
   .hero .note strong { font-weight: 700; color: #fff; }
   .quick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .quick button {
-    min-height: 60px; border: 0; border-radius: 14px; background: rgba(255,255,255,.1); color: #fff;
+    min-height: 60px; border: 0; border-radius: 14px; background: var(--card); color: var(--text);
     display: flex; align-items: center; gap: 10px; padding: 10px 14px; font-weight: 600; text-align: left; cursor: pointer;
   }
-  .quick button:hover { background: rgba(255,255,255,.18); }
-  .quick button .i { color: var(--accent); }
+  .quick button:hover { background: var(--soft); }
+  .quick button .i { width: 36px; height: 36px; padding: 8px; border-radius: 10px; color: #fff; background: var(--c); }
+  [data-theme="raat"] .quick button .i { color: #0E1513; }
 
   .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
   .kpi-card { background: var(--card); border-radius: var(--r); padding: 16px 18px; }
@@ -163,7 +205,7 @@
   .months { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 4px; }
   .months div { flex: 1 0 84px; max-width: 130px; display: flex; flex-direction: column; align-items: center; text-align: center; }
   .months .col { height: 130px; width: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; border-bottom: 1px solid var(--border); font-weight: 650; }
-  .months .col i { display: block; width: 24px; background: #A9CFC1; border-radius: 4px 4px 0 0; margin-top: 4px; }
+  .months .col i { display: block; width: 24px; background: var(--col); border-radius: 4px 4px 0 0; margin-top: 4px; }
   .months .now .col i { background: var(--bills); }
   .months span { margin-top: 6px; font-weight: 600; }
   .months small { color: var(--muted); font-size: 14px; }
@@ -182,8 +224,8 @@
   .fg { display: flex; flex-direction: column; gap: 4px; }
   .fg label { font-size: 14.5px; font-weight: 550; color: var(--muted); }
   .fg input, .fg select, .field, .auto-pill {
-    min-height: 44px; padding: 8px 12px; border: 1px solid #CBD3CD; border-radius: 11px;
-    font-size: 16px; background: #fff; width: 100%;
+    min-height: 44px; padding: 8px 12px; border: 1px solid var(--field-border); border-radius: 11px;
+    font-size: 16px; background: var(--field); width: 100%;
   }
   .fg input:focus, .fg select:focus, .field:focus { outline: 2px solid var(--primary); outline-offset: 0; border-color: var(--primary); }
   .field { width: auto; }
@@ -191,7 +233,7 @@
   .auto-pill { background: var(--soft); border-style: dashed; font-weight: 650; display: flex; align-items: center; }
   .check { display: flex; align-items: center; gap: 8px; cursor: pointer; min-height: 44px; }
   .check input { width: 20px; height: 20px; accent-color: var(--primary); }
-  .cat-lim-inp { width: 104px; min-height: 40px; text-align: right; padding: 4px 10px; border: 1px solid #CBD3CD; border-radius: 9px; background: #fff; font-weight: 600; }
+  .cat-lim-inp { width: 104px; min-height: 40px; text-align: right; padding: 4px 10px; border: 1px solid var(--field-border); border-radius: 9px; background: var(--field); font-weight: 600; }
 
   /* ---- Tables ---- */
   .tbl-wrap { overflow: auto; max-height: 620px; margin: 0 -22px -20px; border-radius: 0 0 var(--r) var(--r); }
@@ -203,7 +245,7 @@
   td { padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
   th:first-child, td:first-child { padding-left: 22px; }
   th:last-child, td:last-child { padding-right: 22px; }
-  tbody tr:hover td { background: #FAFBF9; }
+  tbody tr:hover td { background: var(--soft); }
   tr.tot-row td { background: var(--soft) !important; font-weight: 700; border-bottom: 0; position: sticky; bottom: 0; }
   td strong { font-weight: 650; }
   .num { text-align: right; white-space: nowrap; }
@@ -214,10 +256,10 @@
   .b-green { background: var(--good-bg); color: var(--good); }
   .b-red { background: var(--bad-bg); color: var(--bad); }
   .b-amber { background: var(--warn-bg); color: var(--warn); }
-  .b-grey { background: #EAEEEA; color: #4B5A54; }
+  .b-grey { background: var(--grey-bg); color: var(--grey); }
 
   .prog { display: flex; align-items: center; gap: 8px; }
-  .prog-bg { flex: 1; height: 8px; background: #E4E9E4; border-radius: 99px; overflow: hidden; }
+  .prog-bg { flex: 1; height: 8px; background: var(--grey-bg); border-radius: 99px; overflow: hidden; }
   .prog-fill { height: 100%; background: var(--bills); border-radius: 99px; }
   .prog-fill.over { background: #D0453A; }
   .prog span { font-size: 14px; font-weight: 600; min-width: 42px; text-align: right; }
@@ -229,12 +271,12 @@
   /* ---- Modal + toast ---- */
   .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(8,30,24,.55); z-index: 200; align-items: center; justify-content: center; padding: 16px; }
   .modal-backdrop.open { display: flex; }
-  .modal { background: #fff; border-radius: 20px; max-width: 540px; width: 100%; max-height: 90dvh; overflow-y: auto; padding: 24px; }
+  .modal { background: var(--card); border-radius: 20px; max-width: 540px; width: 100%; max-height: 90dvh; overflow-y: auto; padding: 24px; }
   .modal h3 { margin-bottom: 14px; font-size: 22px; font-weight: 700; }
   .modal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
   .modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
   .toast {
-    position: fixed; bottom: calc(20px + var(--bottom-nav)); right: 20px; background: var(--text); color: #fff;
+    position: fixed; bottom: calc(20px + var(--bottom-nav)); right: 20px; background: var(--text); color: var(--bg);
     padding: 13px 18px; border-radius: 13px; font-weight: 550; z-index: 300; display: none; max-width: calc(100vw - 40px); overflow-wrap: anywhere;
   }
   .toast.show { display: block; }
@@ -245,14 +287,15 @@
   @media (max-width: 960px) {
     :root { --bottom-nav: calc(64px + env(safe-area-inset-bottom)); }
     .main { margin-left: 0; padding-bottom: var(--bottom-nav); }
-    .topbar { background: var(--deep); color: #fff; padding: calc(10px + env(safe-area-inset-top)) 16px 10px; }
-    .topbar img { display: block; width: 38px; height: 38px; border-radius: 10px; box-shadow: 0 0 0 1px rgba(255,255,255,.2); }
+    .topbar { background: var(--leather); color: #fff; padding: calc(10px + env(safe-area-inset-top)) 16px 10px; }
+    .topbar .mark { display: block; width: 38px; height: 38px; padding: 0; background: none; border-radius: 0; }
+    .topbar .avatar { background: rgba(255,255,255,.18); width: 40px; height: 40px; }
     .topbar h1 { font-size: 21px; }
-    .month select { background: rgba(255,255,255,.12); border-color: transparent; color: #fff; padding: 6px 8px 6px 36px; }
-    .month select option { color: var(--text); }
+    .month select { background: rgba(255,255,255,.14); border-color: transparent; color: #fff; padding: 6px 8px 6px 36px; }
+    .month select option { color: var(--text); background: var(--card); }
     .container { padding: 14px 16px 24px; }
     .bottom {
-      display: flex; position: fixed; inset: auto 0 0; z-index: 100; background: #fff;
+      display: flex; position: fixed; inset: auto 0 0; z-index: 100; background: var(--card);
       border-top: 1px solid var(--border); padding-bottom: env(safe-area-inset-bottom);
     }
     .bottom .nav-item {
@@ -261,9 +304,9 @@
     }
     .bottom .i { width: 22px; height: 22px; }
     .bottom .active { color: var(--primary); font-weight: 700; }
-    .bottom .active .i { background: var(--good-bg); border-radius: 99px; width: 48px; height: 28px; padding: 3px 0; }
+    .bottom .active .i { background: var(--tint); border-radius: 99px; width: 48px; height: 28px; padding: 3px 0; }
     .side {
-      inset: auto 0 0; width: auto; max-height: 88dvh; border-radius: 22px 22px 0 0;
+      inset: auto 0 0; width: auto; border-right: 0; max-height: 88dvh; border-radius: 22px 22px 0 0;
       padding-bottom: calc(18px + env(safe-area-inset-bottom)); visibility: hidden; transform: translateY(100%);
       transition: transform .22s ease-out, visibility 0s .22s; z-index: 150;
     }
@@ -272,7 +315,9 @@
     body.menu { overflow: hidden; }
   }
   @media (max-width: 760px) {
-    .hero { grid-template-columns: 1fr; padding: 22px 20px 20px; gap: 20px; border-radius: 20px; }
+    .hero { grid-template-columns: 1fr; padding: 26px 24px 24px; gap: 20px; border-radius: 24px; }
+    .hero::before { inset: 7px; }
+    .quick button { padding: 8px 10px; }
     .kpi-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
     .kpi-card { padding: 13px 15px; }
     .kpi-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
@@ -312,6 +357,27 @@
     .stack .cat-lim-inp { width: 100%; text-align: left; }
     .stack .btn { width: 100%; }
   }
+  /* ---- Profiles ---- */
+  .viewbar { display: none; align-items: center; gap: 12px; background: var(--warn-bg); color: var(--warn); border-radius: 14px; padding: 10px 12px 10px 16px; margin-bottom: 14px; font-weight: 550; }
+  .viewbar span { flex: 1; }
+  body.viewing .viewbar { display: flex; }
+  /* Admin looking at someone else's data: nothing that adds, changes or deletes */
+  body.viewing :is(.own, .quick, .c-act) { display: none !important; }
+  body.viewing .hero { grid-template-columns: 1fr; }
+  body.viewing .cat-lim-inp { border-color: transparent; background: none; pointer-events: none; }
+  body:not(.admin) .admin-only { display: none; }
+  body.local .cloud-only { display: none; }
+  .who { display: flex; align-items: center; gap: 12px; }
+  .who small { display: block; color: var(--muted); font-size: 14px; font-weight: 400; }
+  .who .avatar { width: 40px; height: 40px; }
+  .themes { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; border: 0; }
+  .themes label { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 12px; border: 2px solid var(--border); border-radius: 14px; font-weight: 600; cursor: pointer; }
+  .themes label:has(:checked) { border-color: var(--primary); background: var(--tint); }
+  .themes label:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .themes input { position: absolute; opacity: 0; pointer-events: none; }
+  .themes i { width: 34px; height: 26px; border-radius: 7px; border: 2px dashed var(--accent); flex: none; }
+  .row-btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+  @media (max-width: 760px) { .row-btns .btn { flex: 1; width: auto; } }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -337,13 +403,15 @@
   <symbol id="i-smartphone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2" ry="2" /> <path d="M12 18h.01" /></symbol>
   <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <circle cx="12" cy="12" r="6" /> <circle cx="12" cy="12" r="2" /></symbol>
   <symbol id="i-trash-2" viewBox="0 0 24 24"><path d="M10 11v6" /> <path d="M14 11v6" /> <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /> <path d="M3 6h18" /> <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /> <circle cx="12" cy="7" r="4" /></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /> <circle cx="9" cy="7" r="4" /> <path d="M22 21v-2a4 4 0 0 0-3-3.87" /> <path d="M16 3.13a4 4 0 0 1 0 7.75" /></symbol>
 </svg>
 
 <div class="scrim" onclick="closeMenu()"></div>
 <nav class="side" id="sideNav" aria-label="Menu">
   <div class="brand">
-    <img src="/static/logo.svg?v=2" alt="">
-    <div><strong>Kharcha</strong><span>&amp; Len-Den</span></div>
+    <img class="mark" src="/static/batua.svg" alt="">
+    <strong>Batua</strong>
   </div>
   <button class="nav-item tab-btn active" data-tab="dashboard" onclick="switchTab('dashboard')"><svg class="i" aria-hidden="true"><use href="#i-house"/></svg>Dashboard</button>
   <button class="nav-item tab-btn" data-tab="expense" onclick="switchTab('expense')"><svg class="i" aria-hidden="true"><use href="#i-receipt-text"/></svg>Bills &amp; Fixed</button>
@@ -352,35 +420,40 @@
   <button class="nav-item tab-btn" data-tab="gsummary" onclick="switchTab('gsummary')"><svg class="i" aria-hidden="true"><use href="#i-package-search"/></svg>Grocery Summary</button>
   <button class="nav-item tab-btn" data-tab="budget" onclick="switchTab('budget')"><svg class="i" aria-hidden="true"><use href="#i-target"/></svg>Monthly Budget</button>
   <button class="nav-item tab-btn" data-tab="lenden" onclick="switchTab('lenden')"><svg class="i" aria-hidden="true"><use href="#i-handshake"/></svg>Len-Den (Udhar)</button>
-  <button class="nav-item tab-btn" data-tab="dba" onclick="switchTab('dba')"><svg class="i" aria-hidden="true"><use href="#i-database-backup"/></svg>Lists &amp; Backup</button>
+  <button class="nav-item tab-btn own" data-tab="dba" onclick="switchTab('dba')"><svg class="i" aria-hidden="true"><use href="#i-database-backup"/></svg>Lists &amp; Backup</button>
   <hr>
-  <a class="nav-item" href="/api/export/excel"><svg class="i" aria-hidden="true"><use href="#i-file-spreadsheet"/></svg>Excel report</a>
-  <button class="nav-item" onclick="closeMenu(); triggerManualBackup()"><svg class="i" aria-hidden="true"><use href="#i-save"/></svg>Backup now</button>
+  <button class="nav-item tab-btn admin-only cloud-only" data-tab="users" onclick="switchTab('users')"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg>Sabke batue<span class="count" id="pendingCount"></span></button>
+  <button class="nav-item tab-btn" data-tab="profile" onclick="switchTab('profile')"><svg class="i" aria-hidden="true"><use href="#i-user"/></svg>Mera profile</button>
+  <hr>
+  <a class="nav-item excel-link" href="/api/export/excel"><svg class="i" aria-hidden="true"><use href="#i-file-spreadsheet"/></svg>Excel report</a>
+  <button class="nav-item own" onclick="closeMenu(); triggerManualBackup()"><svg class="i" aria-hidden="true"><use href="#i-save"/></svg>Backup now</button>
   <button class="nav-item" id="installBtn" onclick="installApp()"><svg class="i" aria-hidden="true"><use href="#i-smartphone"/></svg>Install app</button>
-  <a class="nav-item" href="/logout"><svg class="i" aria-hidden="true"><use href="#i-log-out"/></svg>Logout</a>
+  <a class="nav-item cloud-only" href="/logout"><svg class="i" aria-hidden="true"><use href="#i-log-out"/></svg>Logout</a>
 </nav>
 
 <div class="main">
 <header class="topbar">
-  <img src="/static/logo.svg?v=2" alt="">
+  <img class="mark" src="/static/batua.svg" alt="">
   <h1 id="pageTitle">Dashboard</h1>
   <div class="month">
     <svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg>
     <select id="globalMonth" aria-label="Month" onchange="onGlobalMonthChange()"></select>
   </div>
+  <button class="avatar" id="meAvatar" title="Mera profile" aria-label="Mera profile" onclick="switchTab('profile')"></button>
 </header>
 
 <main class="container">
+  <div class="viewbar" role="status"><span id="viewbarText"></span><button class="btn btn-light btn-sm" onclick="viewUser(null)">Apne batue par wapas</button></div>
 
   <!-- 1. DASHBOARD VIEW -->
   <div id="view-dashboard" class="view active">
     <section class="hero">
       <div id="dashHero"></div>
       <div class="quick">
-        <button onclick="quickAdd('daily','dkItem')"><svg class="i" aria-hidden="true"><use href="#i-coffee"/></svg>Daily kharcha</button>
-        <button onclick="quickAdd('grocery','grItem')"><svg class="i" aria-hidden="true"><use href="#i-shopping-basket"/></svg>Grocery</button>
-        <button onclick="quickAdd('expense','expDesc')"><svg class="i" aria-hidden="true"><use href="#i-receipt-text"/></svg>Bill / EMI</button>
-        <button onclick="quickAdd('lenden','ldPerson')"><svg class="i" aria-hidden="true"><use href="#i-handshake"/></svg>Udhar</button>
+        <button style="--c:var(--daily)" onclick="quickAdd('daily','dkItem')"><svg class="i" aria-hidden="true"><use href="#i-coffee"/></svg>Daily kharcha</button>
+        <button style="--c:var(--groc)" onclick="quickAdd('grocery','grItem')"><svg class="i" aria-hidden="true"><use href="#i-shopping-basket"/></svg>Grocery</button>
+        <button style="--c:var(--bills)" onclick="quickAdd('expense','expDesc')"><svg class="i" aria-hidden="true"><use href="#i-receipt-text"/></svg>Bill / EMI</button>
+        <button style="--c:var(--udhar)" onclick="quickAdd('lenden','ldPerson')"><svg class="i" aria-hidden="true"><use href="#i-handshake"/></svg>Udhar</button>
       </div>
     </section>
 
@@ -421,7 +494,7 @@
 
   <!-- 2. EXPENSE LOG VIEW -->
   <div id="view-expense" class="view">
-    <section class="panel">
+    <section class="panel own">
       <div class="panel-hdr"><h2>Naya bill ya fixed kharcha</h2><p>Rent, bills, fees, EMI</p></div>
       <form class="form-row" onsubmit="addExpense(event)">
         <div class="fg"><label for="expDate">Date *</label><input type="date" id="expDate" required></div>
@@ -451,7 +524,7 @@
 
   <!-- 3. DAILY KHARCHA VIEW -->
   <div id="view-daily" class="view">
-    <section class="panel">
+    <section class="panel own">
       <div class="panel-hdr"><h2>Naya daily kharcha</h2><p>Chai, auto, press, medicine, baby</p></div>
       <form class="form-row" onsubmit="addDaily(event)">
         <div class="fg"><label for="dkItem">Kya liya *</label>
@@ -481,7 +554,7 @@
 
   <!-- 4. GROCERY LIST VIEW -->
   <div id="view-grocery" class="view">
-    <section class="panel">
+    <section class="panel own">
       <div class="panel-hdr"><h2>Nayi grocery ya sabzi</h2><p>Unit aur category item se apne aap aate hain</p></div>
       <form class="form-row" onsubmit="addGrocery(event)">
         <div class="fg"><label for="grItem">Item *</label>
@@ -538,7 +611,7 @@
         <div class="tools">
           <label class="hint" for="budSalaryInput">Salary ₹</label><input class="field money" type="number" id="budSalaryInput">
           <label class="hint" for="budLimitInput">Limit ₹</label><input class="field money" type="number" id="budLimitInput">
-          <button class="btn btn-primary" onclick="saveBudgetSettings()"><svg class="i" aria-hidden="true"><use href="#i-save"/></svg>Save budget</button>
+          <button class="btn btn-primary own" onclick="saveBudgetSettings()"><svg class="i" aria-hidden="true"><use href="#i-save"/></svg>Save budget</button>
         </div>
       </div>
       <div class="tbl-wrap">
@@ -562,7 +635,7 @@
         </table>
       </div>
     </section>
-    <section class="panel">
+    <section class="panel own">
       <div class="panel-hdr"><h2>Naya len-den</h2></div>
       <form class="form-row" onsubmit="addLenDen(event)">
         <div class="fg"><label for="ldPerson">Person *</label>
@@ -641,6 +714,62 @@
     </section>
   </div>
 
+  <!-- 9. ADMIN: EVERYONE'S WALLETS -->
+  <div id="view-users" class="view">
+    <div class="kpi-grid" id="usersKpis"></div>
+    <section class="panel" id="pendingPanel">
+      <div class="panel-hdr"><h2>Approve karna baaki</h2><p>Approve ke baad hi login hoga</p></div>
+      <div class="tbl-wrap">
+        <table class="stack">
+          <thead><tr><th>Naam</th><th>Request ki date</th><th></th></tr></thead>
+          <tbody id="pendingBody"></tbody>
+        </table>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panel-hdr"><h2>Sabke batue</h2></div>
+      <div class="tbl-wrap">
+        <table class="stack">
+          <thead><tr><th>Naam</th><th class="num" id="usersMonthCol">Mahina</th><th class="num">Shuru se ab tak</th><th class="num">Entries</th><th>Aakhri entry</th><th class="ctr">Status</th><th></th></tr></thead>
+          <tbody id="usersBody"></tbody>
+        </table>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panel-hdr"><h2>Naya user banayein</h2><p>Username aur password unhe bata dein</p></div>
+      <form class="form-row" onsubmit="addUser(event)">
+        <div class="fg"><label for="nuName">Naam *</label><input type="text" id="nuName" maxlength="40" autocomplete="off" required></div>
+        <div class="fg"><label for="nuUser">Username *</label><input type="text" id="nuUser" maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="jaise: rahul123" required></div>
+        <div class="fg"><label for="nuPass">Password *</label><input type="text" id="nuPass" minlength="6" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Kam se kam 6 akshar" required></div>
+        <div class="fg"><button type="submit" class="btn btn-primary"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>User banayein</button></div>
+      </form>
+    </section>
+  </div>
+
+  <!-- 10. MY PROFILE -->
+  <div id="view-profile" class="view">
+    <section class="panel">
+      <div class="panel-hdr"><div class="who"><span class="avatar" id="pfAvatar"></span><div><h2 id="pfTitle"></h2><small id="pfUser"></small></div></div></div>
+      <form class="form-row" onsubmit="saveProfile(event)">
+        <div class="fg wide"><label for="pfName">Naam</label><input type="text" id="pfName" maxlength="40" autocomplete="name" required></div>
+        <div class="fg"><button type="submit" class="btn btn-primary"><svg class="i" aria-hidden="true"><use href="#i-save"/></svg>Naam save karein</button></div>
+      </form>
+    </section>
+    <section class="panel">
+      <div class="panel-hdr"><h2>Batue ka rang</h2><p>Sirf aapke liye badlega</p></div>
+      <fieldset class="themes" id="themeBox" aria-label="Batue ka rang"></fieldset>
+    </section>
+    <section class="panel cloud-only">
+      <div class="panel-hdr"><h2>Password badlein</h2><p>Doosre phone aur laptop se logout ho jayega</p></div>
+      <form class="form-row" onsubmit="changePassword(event)">
+        <div class="fg"><label for="pwOld">Abhi wala password</label><input type="password" id="pwOld" autocomplete="current-password" required></div>
+        <div class="fg"><label for="pwNew">Naya password</label><input type="password" id="pwNew" minlength="6" autocomplete="new-password" required></div>
+        <div class="fg"><button type="submit" class="btn btn-primary">Password badlein</button></div>
+      </form>
+    </section>
+    <a class="btn btn-light cloud-only" href="/logout"><svg class="i" aria-hidden="true"><use href="#i-log-out"/></svg>Logout</a>
+  </div>
+
 </main>
 </div>
 
@@ -669,7 +798,9 @@
 
 <script>
 let STATE = null;
-let SELECTED_MONTH = "Dec-2026";
+let SELECTED_MONTH = "";
+let VIEW_ID = null;   // account the admin is looking at; null = own data
+let USERS = [];
 let EDIT_CTX = null;
 
 const INR = (n) => { const v = Math.round(Number(n || 0)); return (v < 0 ? "-₹" : "₹") + Math.abs(v).toLocaleString("en-IN"); };
@@ -708,7 +839,8 @@ async function api(url, method = "GET", body = null) {
 }
 
 async function loadInitialState() {
-  STATE = await api("/api/state");
+  STATE = await api("/api/state" + (VIEW_ID ? "?user=" + VIEW_ID : ""));
+  SELECTED_MONTH = SELECTED_MONTH || monthOf(TODAY());
   const months = getAllMonths();
   if (!months.includes(SELECTED_MONTH)) {
     SELECTED_MONTH = months.length > 1 ? months[1] : "All";
@@ -738,31 +870,31 @@ function getAllMonths() {
 function initDropdowns() {
   const months = getAllMonths();
   const gm = document.getElementById("globalMonth");
-  gm.innerHTML = months.map(m => `<option value="${m}" ${m === SELECTED_MONTH ? "selected" : ""}>${m}</option>`).join("");
+  gm.innerHTML = months.map(m => `<option value="${esc(m)}" ${m === SELECTED_MONTH ? "selected" : ""}>${esc(m)}</option>`).join("");
 
   const cats = STATE.expense_categories.map(c => c.name);
   const modes = STATE.payment_modes;
 
-  document.getElementById("expCat").innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join("");
-  document.getElementById("expCatFilter").innerHTML = `<option value="ALL">All Categories</option>` + cats.map(c => `<option value="${c}">${c}</option>`).join("");
-  document.getElementById("expMode").innerHTML = modes.map(m => `<option value="${m}">${m}</option>`).join("");
+  document.getElementById("expCat").innerHTML = cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+  document.getElementById("expCatFilter").innerHTML = `<option value="ALL">All Categories</option>` + cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+  document.getElementById("expMode").innerHTML = modes.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join("");
 
-  document.getElementById("dkCat").innerHTML = cats.map(c => `<option value="${c}" ${c==="Personal Kharcha"?"selected":""}>${c}</option>`).join("");
-  document.getElementById("dkMode").innerHTML = modes.map(m => `<option value="${m}">${m}</option>`).join("");
-  document.getElementById("dailyItemsList").innerHTML = STATE.daily_items.map(it => `<option value="${it.name}">`).join("");
+  document.getElementById("dkCat").innerHTML = cats.map(c => `<option value="${esc(c)}" ${c==="Personal Kharcha"?"selected":""}>${esc(c)}</option>`).join("");
+  document.getElementById("dkMode").innerHTML = modes.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join("");
+  document.getElementById("dailyItemsList").innerHTML = STATE.daily_items.map(it => `<option value="${esc(it.name)}">`).join("");
 
-  document.getElementById("kitchenItemsList").innerHTML = STATE.kitchen_items.map(it => `<option value="${it.name}">`).join("");
-  document.getElementById("grUnit").innerHTML = STATE.grocery_units.map(u => `<option value="${u}">${u}</option>`).join("");
-  document.getElementById("grCat").innerHTML = STATE.grocery_categories.map(c => `<option value="${c}">${c}</option>`).join("");
+  document.getElementById("kitchenItemsList").innerHTML = STATE.kitchen_items.map(it => `<option value="${esc(it.name)}">`).join("");
+  document.getElementById("grUnit").innerHTML = STATE.grocery_units.map(u => `<option value="${esc(u)}">${esc(u)}</option>`).join("");
+  document.getElementById("grCat").innerHTML = STATE.grocery_categories.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
 
-  document.getElementById("ldType").innerHTML = STATE.lenden_types.map(t => `<option value="${t}">${t}</option>`).join("");
-  document.getElementById("ldMode").innerHTML = modes.map(m => `<option value="${m}">${m}</option>`).join("");
+  document.getElementById("ldType").innerHTML = STATE.lenden_types.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join("");
+  document.getElementById("ldMode").innerHTML = modes.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join("");
   const ppl = Array.from(new Set(STATE.len_den.map(r => r.person_name)));
-  document.getElementById("peopleDatalist").innerHTML = ppl.map(p => `<option value="${p}">`).join("");
+  document.getElementById("peopleDatalist").innerHTML = ppl.map(p => `<option value="${esc(p)}">`).join("");
 
-  document.getElementById("newKitCat").innerHTML = STATE.grocery_categories.map(c => `<option value="${c}">${c}</option>`).join("");
-  document.getElementById("newKitUnit").innerHTML = STATE.grocery_units.map(u => `<option value="${u}">${u}</option>`).join("");
-  document.getElementById("newDailyCat").innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join("");
+  document.getElementById("newKitCat").innerHTML = STATE.grocery_categories.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+  document.getElementById("newKitUnit").innerHTML = STATE.grocery_units.map(u => `<option value="${esc(u)}">${esc(u)}</option>`).join("");
+  document.getElementById("newDailyCat").innerHTML = cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
 }
 
 function onGlobalMonthChange() {
@@ -773,6 +905,7 @@ function onGlobalMonthChange() {
 const TAB_TITLES = {
   dashboard: "Dashboard", expense: "Bills & Fixed", daily: "Daily Kharcha", grocery: "Grocery List",
   gsummary: "Grocery Summary", budget: "Monthly Budget", lenden: "Len-Den (Udhar)", dba: "Lists & Backup",
+  users: "Sabke batue", profile: "Mera profile",
 };
 
 function switchTab(tabName) {
@@ -785,8 +918,10 @@ function switchTab(tabName) {
   // Pages that only live in the phone menu light up "More"
   document.getElementById("moreBtn").classList.toggle("active", !document.querySelector(`.bottom [data-tab="${tabName}"]`));
   document.getElementById("pageTitle").textContent = TAB_TITLES[tabName];
+  document.querySelector(".month").style.display = tabName === "profile" ? "none" : "";
   closeMenu();
   window.scrollTo(0, 0);
+  if (tabName === "users") loadUsers().catch(e => showToast(e.message));
 }
 
 function quickAdd(tabName, inputId) {
@@ -827,6 +962,8 @@ function renderAll() {
   renderBudget();
   renderLenDen();
   renderDba();
+  renderProfile();
+  renderUsers();
 }
 
 function computeUdharSummary() {
@@ -870,7 +1007,7 @@ function renderDashboard() {
 
   // Hero: spend of the selected month against the monthly limit
   const limit = Number(STATE.settings.monthly_budget_limit || 0);
-  let meter = `<p class="note">Bills, daily aur grocery milakar</p>`;
+  let meter = `<p class="note">${m !== "All" && !STATE.viewing ? "Monthly Budget mein limit set karein, yahan dikhega kitna baaki hai" : "Bills, daily aur grocery milakar"}</p>`;
   if (m !== "All" && limit > 0) {
     const used = Math.round((selTotal / limit) * 100);
     const left = limit - selTotal;
@@ -1092,7 +1229,7 @@ function renderGroceryList() {
     return true;
   });
   const selG = rows.reduce((s, r) => s + Number(r.total_price || 0), 0);
-  const grocBud = (STATE.expense_categories.find(c => c.name === "Groceries & Food") || {}).budget_limit || 5600;
+  const grocBud = (STATE.expense_categories.find(c => c.name === "Groceries & Food") || {}).budget_limit || 0;
   const rem = grocBud - selG;
 
   document.getElementById("grocKpis").innerHTML = `
@@ -1192,10 +1329,10 @@ function renderGrocerySummary() {
 
 // 6. MONTHLY BUDGET
 function renderBudget() {
-  const m = SELECTED_MONTH === "All" ? "Dec-2026" : SELECTED_MONTH;
+  const m = SELECTED_MONTH === "All" ? monthOf(TODAY()) : SELECTED_MONTH;
   document.getElementById("budTitle").textContent = `${m} ka budget`;
-  const sal = Number(STATE.settings.monthly_salary || 40000);
-  const targetLim = Number(STATE.settings.monthly_budget_limit || 25000);
+  const sal = Number(STATE.settings.monthly_salary || 0);
+  const targetLim = Number(STATE.settings.monthly_budget_limit || 0);
   document.getElementById("budSalaryInput").value = sal;
   document.getElementById("budLimitInput").value = targetLim;
 
@@ -1396,6 +1533,125 @@ async function uploadAndRestore() {
   reader.readAsDataURL(file);
 }
 
+// 9. PROFILES
+const THEMES = { hara: ["Hara", "#0B6B53"], neela: ["Neela", "#1F4B9C"], jamuni: ["Jamuni", "#6B2A6E"], raat: ["Raat (dark)", "#18211E"] };
+const initial = (name) => esc(Array.from(name || "?")[0]);
+
+function renderProfile() {
+  const me = STATE.me;
+  document.documentElement.dataset.theme = me.theme;
+  try { localStorage.setItem("theme", me.theme); } catch (e) {}
+  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue("--leather").trim();
+
+  document.body.classList.toggle("admin", me.role === "admin");
+  document.body.classList.toggle("local", !STATE.login_on);
+  document.body.classList.toggle("viewing", !!STATE.viewing);
+  document.getElementById("viewbarText").textContent = STATE.viewing ? `${STATE.viewing.name} ka batua. Aap sirf dekh sakte hain.` : "";
+  document.querySelectorAll(".cat-lim-inp, #budSalaryInput, #budLimitInput").forEach(el => el.disabled = !!STATE.viewing);
+  document.querySelectorAll(".excel-link").forEach(a => a.href = "/api/export/excel" + (STATE.viewing ? "?user=" + STATE.viewing.id : ""));
+
+  document.getElementById("meAvatar").innerHTML = document.getElementById("pfAvatar").innerHTML = initial(me.name);
+  document.getElementById("pfTitle").textContent = me.name;
+  document.getElementById("pfUser").textContent = `Username: ${me.username}${me.role === "admin" ? " (admin)" : ""}`;
+  document.getElementById("pfName").value = me.name;
+  document.getElementById("themeBox").innerHTML = Object.entries(THEMES).map(([id, [label, col]]) => `
+    <label><input type="radio" name="theme" value="${id}" ${id === me.theme ? "checked" : ""} onchange="saveTheme('${id}')"><i style="background:${col}"></i>${label}</label>`).join("");
+}
+
+// Profile changes must not throw away the data of the person the admin is looking at
+async function postProfile(name, theme) {
+  const res = await api("/api/profile", "POST", { name, theme });
+  STATE.me = res.state.me;
+  renderProfile();
+}
+async function saveTheme(id) {
+  await postProfile(STATE.me.name, id);
+  const picked = document.querySelector(`#themeBox [value="${id}"]`);
+  if (picked) picked.focus();
+}
+async function saveProfile(e) {
+  e.preventDefault();
+  await postProfile(document.getElementById("pfName").value, STATE.me.theme);
+  showToast("Naam save ho gaya");
+}
+async function changePassword(e) {
+  e.preventDefault();
+  await api("/api/password", "POST", { current: document.getElementById("pwOld").value, new: document.getElementById("pwNew").value });
+  e.target.reset();
+  showToast("Password badal gaya");
+}
+
+// 10. ADMIN
+async function loadUsers() {
+  USERS = (await api("/api/admin/users")).users;
+  renderUsers();
+}
+
+function renderUsers() {
+  const waiting = USERS.filter(u => u.status === "pending");
+  const members = USERS.filter(u => u.status !== "pending");
+  const m = SELECTED_MONTH;
+  const spent = (u) => m === "All" ? u.total : (u.spend[m] || 0);
+  const who = (u) => `<td class="s-name"><div class="who"><span class="avatar">${initial(u.name)}</span><div><strong>${esc(u.name)}</strong><small>${esc(u.username)}${u.role === "admin" ? ", admin" : ""}</small></div></div></td>`;
+
+  document.getElementById("pendingCount").textContent = waiting.length || "";
+  document.getElementById("pendingPanel").style.display = waiting.length ? "" : "none";
+  document.getElementById("pendingBody").innerHTML = waiting.map(u => `
+    <tr>${who(u)}<td>${dmy(u.created_at.slice(0, 10))}</td>
+      <td class="s-wide"><div class="row-btns"><button class="btn btn-light btn-sm" onclick="userAction(${u.id}, 'reject')">Hatayein</button><button class="btn btn-primary btn-sm" onclick="userAction(${u.id}, 'approve')">Approve</button></div></td></tr>`).join("");
+
+  document.getElementById("usersKpis").innerHTML = `
+    <div class="kpi-card"><div class="kpi-lbl">Sabka kharcha, ${m === "All" ? "saare mahine" : esc(m)}</div><div class="kpi-val">${INR(members.reduce((s, u) => s + spent(u), 0))}</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">Shuru se ab tak</div><div class="kpi-val">${INR(members.reduce((s, u) => s + u.total, 0))}</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">Users</div><div class="kpi-val">${members.length}</div></div>`;
+  document.getElementById("usersMonthCol").textContent = m === "All" ? "Saare mahine" : m;
+  document.getElementById("usersBody").innerHTML = members.map(u => {
+    const mine = u.id === STATE.me.id;
+    const blocked = u.status === "blocked";
+    return `<tr>${who(u)}
+      <td class="num"><strong>${INR(spent(u))}</strong></td><td class="num">${INR(u.total)}</td><td class="num">${u.entries}</td><td>${u.last_entry ? dmy(u.last_entry) : "-"}</td>
+      <td class="ctr s-stat"><span class="badge ${blocked ? "b-red" : "b-green"}">${blocked ? "Band" : "Chalu"}</span></td>
+      <td class="s-wide"><div class="row-btns">${mine ? "" : `
+        <button class="btn btn-light btn-sm" onclick="userAction(${u.id}, '${blocked ? "unblock" : "block"}')">${blocked ? "Chalu karein" : "Band karein"}</button>
+        <button class="btn btn-light btn-sm" onclick="openPasswordModal(${u.id})">Naya password</button>
+        <button class="btn btn-primary btn-sm" onclick="viewUser(${u.id})">Batua dekhein</button>`}</div></td></tr>`;
+  }).join("");
+}
+
+async function userAction(id, action, password) {
+  const name = USERS.find(u => u.id === id).name;
+  if (action === "reject" && !confirm(`${name} ki request hata dein?`)) return;
+  if (action === "block" && !confirm(`${name} ka login band karein? Data safe rahega.`)) return;
+  USERS = (await api("/api/admin/users/" + id, "POST", { action, password })).users;
+  renderUsers();
+  showToast(`${name}: ${{ approve: "approve ho gaya", reject: "request hata di", block: "login band", unblock: "login chalu", reset_password: "naya password set ho gaya" }[action]}`);
+}
+
+async function addUser(e) {
+  e.preventDefault();
+  const name = document.getElementById("nuName").value;
+  USERS = (await api("/api/admin/users", "POST", { name, username: document.getElementById("nuUser").value, password: document.getElementById("nuPass").value })).users;
+  e.target.reset();
+  renderUsers();
+  showToast(`${name} ka batua ban gaya`);
+}
+
+async function viewUser(id) {
+  VIEW_ID = id;
+  // Searches typed for one person should not hide another person's entries
+  document.querySelectorAll('.container input[type="search"]').forEach(el => el.value = "");
+  await loadInitialState();
+  switchTab(id ? "dashboard" : "users");
+}
+
+function openPasswordModal(id) {
+  EDIT_CTX = { kind: "password", id };
+  document.getElementById("editModalTitle").textContent = `${USERS.find(u => u.id === id).name} ka naya password`;
+  document.getElementById("editModalFields").innerHTML = `<div class="fg" style="grid-column:1/-1"><label for="edPass">Kam se kam 6 akshar. Password unhe khud bata dein.</label><input type="text" id="edPass" autocomplete="off" autocapitalize="none" spellcheck="false"></div>`;
+  document.getElementById("editModal").classList.add("open");
+  document.getElementById("edPass").focus();
+}
+
 // Universal Edit & Delete
 async function deleteRow(kind, id) {
   if (!confirm("Delete this entry?")) return;
@@ -1407,19 +1663,19 @@ async function deleteRow(kind, id) {
 
 function openEditModal(kind, id) {
   EDIT_CTX = { kind, id };
-  const cats = STATE.expense_categories.map(c => `<option value="${c.name}">${c.name}</option>`).join("");
-  const modes = STATE.payment_modes.map(m => `<option value="${m}">${m}</option>`).join("");
+  const cats = STATE.expense_categories.map(c => `<option value="${esc(c.name)}">${esc(c.name)}</option>`).join("");
+  const modes = STATE.payment_modes.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join("");
   const box = document.getElementById("editModalFields");
 
   if (kind === "expense") {
     const r = STATE.expense_log.find(x => x.id === id);
     document.getElementById("editModalTitle").textContent = "Edit Expense Log Entry";
     box.innerHTML = `
-      <div class="fg"><label>Date</label><input type="date" id="edDate" value="${r.date}"></div>
+      <div class="fg"><label>Date</label><input type="date" id="edDate" value="${esc(r.date)}"></div>
       <div class="fg"><label>Category</label><select id="edCat">${cats}</select></div>
       <div class="fg"><label>Description</label><input type="text" id="edDesc" value="${esc(r.description)}"></div>
       <div class="fg"><label>Payment Mode</label><select id="edMode">${modes}</select></div>
-      <div class="fg"><label>Amount (₹)</label><input type="number" step="0.01" id="edAmt" value="${r.amount ?? ""}"></div>
+      <div class="fg"><label>Amount (₹)</label><input type="number" step="0.01" id="edAmt" value="${esc(r.amount)}"></div>
     `;
     document.getElementById("edCat").value = r.category;
     document.getElementById("edMode").value = r.payment_mode;
@@ -1427,26 +1683,26 @@ function openEditModal(kind, id) {
     const r = STATE.daily_kharcha.find(x => x.id === id);
     document.getElementById("editModalTitle").textContent = "Edit Daily Kharcha";
     box.innerHTML = `
-      <div class="fg"><label>Date</label><input type="date" id="edDate" value="${r.date}"></div>
+      <div class="fg"><label>Date</label><input type="date" id="edDate" value="${esc(r.date)}"></div>
       <div class="fg"><label>Item Name</label><input type="text" id="edItem" value="${esc(r.item_name)}"></div>
       <div class="fg"><label>Category</label><select id="edCat">${cats}</select></div>
       <div class="fg"><label>Notes</label><input type="text" id="edDesc" value="${esc(r.description)}"></div>
       <div class="fg"><label>Payment Mode</label><select id="edMode">${modes}</select></div>
-      <div class="fg"><label>Amount (₹)</label><input type="number" step="0.01" id="edAmt" value="${r.amount}"></div>
+      <div class="fg"><label>Amount (₹)</label><input type="number" step="0.01" id="edAmt" value="${esc(r.amount)}"></div>
     `;
     document.getElementById("edCat").value = r.category;
     document.getElementById("edMode").value = r.payment_mode;
   } else if (kind === "grocery") {
     const r = STATE.grocery_list.find(x => x.id === id);
-    const units = STATE.grocery_units.map(u => `<option value="${u}">${u}</option>`).join("");
-    const gcats = STATE.grocery_categories.map(c => `<option value="${c}">${c}</option>`).join("");
+    const units = STATE.grocery_units.map(u => `<option value="${esc(u)}">${esc(u)}</option>`).join("");
+    const gcats = STATE.grocery_categories.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
     document.getElementById("editModalTitle").textContent = "Edit Grocery Purchase";
     box.innerHTML = `
-      <div class="fg"><label>Date</label><input type="date" id="edDate" value="${r.date}"></div>
+      <div class="fg"><label>Date</label><input type="date" id="edDate" value="${esc(r.date)}"></div>
       <div class="fg"><label>Item Name</label><input type="text" id="edItem" value="${esc(r.item_name)}"></div>
-      <div class="fg"><label>Quantity</label><input type="number" step="0.01" id="edQty" value="${r.quantity}"></div>
+      <div class="fg"><label>Quantity</label><input type="number" step="0.01" id="edQty" value="${esc(r.quantity)}"></div>
       <div class="fg"><label>Unit</label><select id="edUnit">${units}</select></div>
-      <div class="fg"><label>Total Price (₹)</label><input type="number" step="0.01" id="edPrice" value="${r.total_price}"></div>
+      <div class="fg"><label>Total Price (₹)</label><input type="number" step="0.01" id="edPrice" value="${esc(r.total_price)}"></div>
       <div class="fg"><label>Category</label><select id="edCat">${gcats}</select></div>
       <div class="fg"><label>Notes / Brand</label><input type="text" id="edNotes" value="${esc(r.notes)}"></div>
     `;
@@ -1454,15 +1710,15 @@ function openEditModal(kind, id) {
     document.getElementById("edCat").value = r.category;
   } else if (kind === "lenden") {
     const r = STATE.len_den.find(x => x.id === id);
-    const types = STATE.lenden_types.map(t => `<option value="${t}">${t}</option>`).join("");
+    const types = STATE.lenden_types.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join("");
     document.getElementById("editModalTitle").textContent = "Edit Len-Den Transaction";
     box.innerHTML = `
-      <div class="fg"><label>Date</label><input type="date" id="edDate" value="${r.date}"></div>
+      <div class="fg"><label>Date</label><input type="date" id="edDate" value="${esc(r.date)}"></div>
       <div class="fg"><label>Person Name</label><input type="text" id="edPerson" value="${esc(r.person_name)}"></div>
       <div class="fg"><label>Type</label><select id="edType">${types}</select></div>
-      <div class="fg"><label>Amount (₹)</label><input type="number" step="0.01" id="edAmt" value="${r.amount}"></div>
+      <div class="fg"><label>Amount (₹)</label><input type="number" step="0.01" id="edAmt" value="${esc(r.amount)}"></div>
       <div class="fg"><label>Payment Mode</label><select id="edMode">${modes}</select></div>
-      <div class="fg"><label>Expected Return Date</label><input type="date" id="edRet" value="${r.expected_return_date||""}"></div>
+      <div class="fg"><label>Expected Return Date</label><input type="date" id="edRet" value="${esc(r.expected_return_date)}"></div>
       <div class="fg"><label>Notes</label><input type="text" id="edNotes" value="${esc(r.notes)}"></div>
     `;
     document.getElementById("edType").value = r.type;
@@ -1480,6 +1736,11 @@ function closeEditModal() {
 async function submitEditModal() {
   if (!EDIT_CTX) return;
   const { kind, id } = EDIT_CTX;
+  if (kind === "password") {
+    await userAction(id, "reset_password", document.getElementById("edPass").value);
+    closeEditModal();
+    return;
+  }
   let body = {};
   if (kind === "expense") {
     body = {
@@ -1532,7 +1793,10 @@ async function shutdownServer() {
   document.body.innerHTML = `<div style="padding:60px;text-align:center;font-family:sans-serif;"><h2>Server Band Ho Gaya Hai</h2><p style="margin-top:8px;color:#555;">Dobara chalane ke liye <strong>Start_Kharcha_Software.bat</strong> par double-click karein.</p></div>`;
 }
 
-loadInitialState();
+// Any failed save shows its reason instead of failing silently
+window.addEventListener("unhandledrejection", (e) => showToast(e.reason?.message || "Kuch gadbad hui, dobara try karein"));
+
+loadInitialState().then(() => { if (STATE.me.role === "admin" && STATE.login_on) return loadUsers(); });
 
 // ---- PWA: offline shell + install button ----
 let DEFERRED_INSTALL = null;

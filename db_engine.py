@@ -1,8 +1,11 @@
-"""Kharcha database layer.
+"""Batua database layer.
 
 Works with two backends:
   * PostgreSQL (Supabase) when the DATABASE_URL environment variable is set  -> used on Render
   * SQLite file (data/kharcha_local.db) otherwise                             -> used for local runs
+
+Every person has their own row in "users", and every data table carries a user_id.
+All reads and writes here take the user id (uid), so one person never sees another's data.
 
 Backups are stored inside the database itself (table app_backups), so they survive
 Render restarts/deploys (Render free plan has no persistent disk).
@@ -11,6 +14,7 @@ from __future__ import annotations
 import os
 import re
 import json
+import math
 import sqlite3
 import tempfile
 from datetime import datetime
@@ -42,11 +46,11 @@ def now() -> datetime:
 # and translated for PostgreSQL.
 # ---------------------------------------------------------------------------
 _CONFLICT_KEYS = {
-    "app_settings": "key",
-    "expense_categories": "name",
-    "payment_modes": "name",
-    "kitchen_items": "name",
-    "daily_items": "name",
+    "user_settings": ("user_id", "key"),
+    "user_categories": ("user_id", "name"),
+    "user_payment_modes": ("user_id", "name"),
+    "user_kitchen_items": ("user_id", "name"),
+    "user_daily_items": ("user_id", "name"),
 }
 
 
@@ -55,14 +59,15 @@ def _to_pg(sql: str) -> str:
     m = re.match(r"\s*INSERT\s+OR\s+(IGNORE|REPLACE)\s+INTO\s+(\w+)\s*\(([^)]*)\)", s, re.I)
     if m:
         mode, table, cols = m.group(1).upper(), m.group(2), [c.strip() for c in m.group(3).split(",")]
-        key = _CONFLICT_KEYS[table]
+        keys = _CONFLICT_KEYS[table]
+        target = ", ".join(keys)
         s = re.sub(r"INSERT\s+OR\s+(IGNORE|REPLACE)\s+INTO", "INSERT INTO", s, count=1, flags=re.I)
         if mode == "IGNORE":
-            s += f" ON CONFLICT ({key}) DO NOTHING"
+            s += f" ON CONFLICT ({target}) DO NOTHING"
         else:
-            upd = ", ".join(f"{c}=EXCLUDED.{c}" for c in cols if c != key) or f"{key}=EXCLUDED.{key}"
-            s += f" ON CONFLICT ({key}) DO UPDATE SET {upd}"
-    return s.replace("?", "%s")
+            upd = ", ".join(f"{c}=EXCLUDED.{c}" for c in cols if c not in keys)
+            s += f" ON CONFLICT ({target}) DO UPDATE SET {upd}"
+    return s.replace("%", "%%").replace("?", "%s")
 
 
 class _Conn:
@@ -113,19 +118,27 @@ def _first(row):
 # ---------------------------------------------------------------------------
 # Schema
 # ---------------------------------------------------------------------------
-TABLES = ["app_settings", "expense_categories", "payment_modes", "kitchen_items", "daily_items",
-          "expense_log", "daily_kharcha", "grocery_list", "len_den", "app_backups"]
+OWNER_ID = 1  # the first account: the admin, who also owns all data from before profiles existed
+OWNER_USERNAME = os.environ.get("OWNER_USERNAME", "sandy").strip().lower()
+OWNER_NAME = os.environ.get("OWNER_NAME", "Sandy").strip()
+
+LOG_TABLES = ["expense_log", "daily_kharcha", "grocery_list", "len_den"]
+LIST_TABLES = ["user_categories", "user_payment_modes", "user_kitchen_items", "user_daily_items"]
+TABLES = ["users", "user_sessions", "user_settings", *LIST_TABLES, *LOG_TABLES, "app_backups"]
 
 
 def _schema_sql() -> list[str]:
     pk = "BIGSERIAL PRIMARY KEY" if USE_PG else "INTEGER PRIMARY KEY AUTOINCREMENT"
     real = "DOUBLE PRECISION" if USE_PG else "REAL"
+    uid = "user_id BIGINT NOT NULL"
     return [
-        "CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
-        f"CREATE TABLE IF NOT EXISTS expense_categories (id {pk}, name TEXT UNIQUE NOT NULL, budget_limit {real} DEFAULT 0, sort_order INTEGER DEFAULT 0)",
-        f"CREATE TABLE IF NOT EXISTS payment_modes (id {pk}, name TEXT UNIQUE NOT NULL)",
-        f"CREATE TABLE IF NOT EXISTS kitchen_items (id {pk}, name TEXT UNIQUE NOT NULL, category TEXT NOT NULL, unit TEXT NOT NULL)",
-        f"CREATE TABLE IF NOT EXISTS daily_items (id {pk}, name TEXT UNIQUE NOT NULL, category TEXT NOT NULL)",
+        f"CREATE TABLE IF NOT EXISTS users (id {pk}, username TEXT UNIQUE NOT NULL, name TEXT NOT NULL, password_hash TEXT NOT NULL DEFAULT '', role TEXT NOT NULL DEFAULT 'user', status TEXT NOT NULL DEFAULT 'active', theme TEXT NOT NULL DEFAULT 'hara', failed_logins INTEGER NOT NULL DEFAULT 0, locked_until BIGINT NOT NULL DEFAULT 0, created_at TEXT NOT NULL)",
+        f"CREATE TABLE IF NOT EXISTS user_sessions (token_hash TEXT PRIMARY KEY, {uid}, expires_at BIGINT NOT NULL)",
+        f"CREATE TABLE IF NOT EXISTS user_settings ({uid}, key TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (user_id, key))",
+        f"CREATE TABLE IF NOT EXISTS user_categories (id {pk}, {uid}, name TEXT NOT NULL, budget_limit {real} DEFAULT 0, sort_order INTEGER DEFAULT 0, UNIQUE (user_id, name))",
+        f"CREATE TABLE IF NOT EXISTS user_payment_modes (id {pk}, {uid}, name TEXT NOT NULL, UNIQUE (user_id, name))",
+        f"CREATE TABLE IF NOT EXISTS user_kitchen_items (id {pk}, {uid}, name TEXT NOT NULL, category TEXT NOT NULL, unit TEXT NOT NULL, UNIQUE (user_id, name))",
+        f"CREATE TABLE IF NOT EXISTS user_daily_items (id {pk}, {uid}, name TEXT NOT NULL, category TEXT NOT NULL, UNIQUE (user_id, name))",
         f"CREATE TABLE IF NOT EXISTS expense_log (id {pk}, date TEXT NOT NULL, category TEXT NOT NULL, description TEXT DEFAULT '', payment_mode TEXT DEFAULT 'UPI', amount {real})",
         f"CREATE TABLE IF NOT EXISTS daily_kharcha (id {pk}, date TEXT NOT NULL, item_name TEXT NOT NULL, category TEXT NOT NULL, description TEXT DEFAULT '', payment_mode TEXT DEFAULT 'UPI', amount {real} NOT NULL)",
         f"CREATE TABLE IF NOT EXISTS grocery_list (id {pk}, date TEXT NOT NULL, item_name TEXT NOT NULL, quantity {real} NOT NULL, unit TEXT DEFAULT '', total_price {real} NOT NULL, category TEXT DEFAULT 'Other', notes TEXT DEFAULT '')",
@@ -134,71 +147,122 @@ def _schema_sql() -> list[str]:
     ]
 
 
+def _table_names(conn) -> set:
+    if USE_PG:
+        return {r["table_name"] for r in conn.execute("SELECT table_name FROM information_schema.tables WHERE table_schema = current_schema()").fetchall()}
+    return {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+
+
+def _add_user_column(conn, table: str):
+    """Give an older table a user_id. Rows that were already there belong to the owner."""
+    if USE_PG:
+        conn.execute(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS user_id BIGINT NOT NULL DEFAULT {OWNER_ID}")
+    elif "user_id" not in {r[1] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()}:
+        conn.execute(f"ALTER TABLE {table} ADD COLUMN user_id BIGINT NOT NULL DEFAULT {OWNER_ID}")
+
+
+def _copy_single_user_lists(conn):
+    """Copy settings and lists from the tables used before profiles existed.
+
+    The old tables are left exactly as they were, so the previous version of the
+    app can be put back at any time.
+    """
+    conn.execute("INSERT INTO user_settings (user_id, key, value) SELECT ?, key, value FROM app_settings", (OWNER_ID,))
+    conn.execute("INSERT INTO user_categories (user_id, name, budget_limit, sort_order) SELECT ?, name, budget_limit, sort_order FROM expense_categories ORDER BY sort_order, id", (OWNER_ID,))
+    conn.execute("INSERT INTO user_payment_modes (user_id, name) SELECT ?, name FROM payment_modes ORDER BY id", (OWNER_ID,))
+    conn.execute("INSERT INTO user_kitchen_items (user_id, name, category, unit) SELECT ?, name, category, unit FROM kitchen_items ORDER BY id", (OWNER_ID,))
+    conn.execute("INSERT INTO user_daily_items (user_id, name, category) SELECT ?, name, category FROM daily_items ORDER BY id", (OWNER_ID,))
+
+
 def init_db():
+    """Create or upgrade the tables. Runs in one transaction: it finishes fully or changes nothing."""
     with get_conn() as conn:
+        # Two servers may start together on Vercel: the second waits here, then finds the work done.
+        conn.execute("SELECT pg_advisory_xact_lock(726871)" if USE_PG else "BEGIN IMMEDIATE")
+        had = _table_names(conn)
         for stmt in _schema_sql():
             conn.execute(stmt)
+        for t in [*LOG_TABLES, "app_backups"]:
+            _add_user_column(conn, t)
         if USE_PG:
             # Supabase exposes the public schema over its REST API; keep these tables private.
             for t in TABLES:
                 conn.execute(f"ALTER TABLE {t} ENABLE ROW LEVEL SECURITY")
-        cat_count = _first(conn.execute("SELECT COUNT(*) FROM expense_categories").fetchone())
-        if cat_count == 0 and os.path.exists(SEED_FILE):
-            with open(SEED_FILE, "r", encoding="utf-8") as f:
-                _populate_from_dict(conn, json.load(f))
+        if conn.execute("SELECT id FROM users WHERE id = ?", (OWNER_ID,)).fetchone():
+            return
+        # The empty password_hash means: the owner logs in with APP_PASSWORD until they set their own.
+        conn.execute("INSERT INTO users (id, username, name, role, status, created_at) VALUES (?, ?, ?, 'admin', 'active', ?)",
+                     (OWNER_ID, OWNER_USERNAME, OWNER_NAME, now().strftime("%Y-%m-%d %H:%M:%S")))
+        if USE_PG:
+            conn.execute("SELECT setval(pg_get_serial_sequence('users', 'id'), ?)", (OWNER_ID,))
+        old_lists = {"app_settings", "expense_categories", "payment_modes", "kitchen_items", "daily_items"}
+        if old_lists <= had and _first(conn.execute("SELECT COUNT(*) FROM expense_categories").fetchone()):
+            _copy_single_user_lists(conn)
+        else:
+            seed_lists(conn, OWNER_ID)
+
+
+def seed_lists(conn, uid: int):
+    """Starter categories and items for a new account."""
+    with open(SEED_FILE, "r", encoding="utf-8") as f:
+        seed = json.load(f)
+    seed["settings"] = {"monthly_salary": 0, "monthly_budget_limit": 0}
+    _populate_from_dict(conn, uid, seed)
 
 
 def check_db_integrity() -> tuple[bool, str]:
     try:
         with get_conn() as conn:
-            if USE_PG:
-                rows = conn.execute("SELECT table_name FROM information_schema.tables WHERE table_schema = current_schema()").fetchall()
-                tables = {r["table_name"] for r in rows}
-                res = "ok"
-            else:
-                res = _first(conn.execute("PRAGMA integrity_check;").fetchone())
-                tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
-        required = {"app_settings", "expense_categories", "expense_log", "daily_kharcha", "grocery_list", "len_den"}
-        if str(res).lower() == "ok" and required.issubset(tables):
+            res = "ok" if USE_PG else _first(conn.execute("PRAGMA integrity_check;").fetchone())
+            tables = _table_names(conn)
+        if str(res).lower() == "ok" and set(TABLES).issubset(tables):
             return True, "OK"
         return False, f"Integrity check failed: {res}"
     except Exception as e:
         return False, str(e)
 
 
-def _populate_from_dict(conn, data: dict):
-    settings = data.get("settings", {})
-    conn.execute("INSERT OR REPLACE INTO app_settings (key, value) VALUES (?, ?)", ("monthly_salary", str(settings.get("monthly_salary", 40000))))
-    conn.execute("INSERT OR REPLACE INTO app_settings (key, value) VALUES (?, ?)", ("monthly_budget_limit", str(settings.get("monthly_budget_limit", 25000))))
+def number(v) -> float:
+    n = float(v)
+    if not math.isfinite(n):
+        raise ValueError("Amount sahi number nahi hai")
+    return n
+
+
+def _populate_from_dict(conn, uid: int, data: dict):
+    settings = data.get("settings") or {}
+    for key in ("monthly_salary", "monthly_budget_limit"):
+        if key in settings:
+            conn.execute("INSERT OR REPLACE INTO user_settings (user_id, key, value) VALUES (?, ?, ?)", (uid, key, str(number(settings[key] or 0))))
 
     for idx, c in enumerate(data.get("expense_categories", [])):
         if isinstance(c, dict):
-            conn.execute("INSERT OR IGNORE INTO expense_categories (name, budget_limit, sort_order) VALUES (?, ?, ?)", (c["name"], float(c.get("budget_limit") or 0), idx))
+            conn.execute("INSERT OR IGNORE INTO user_categories (user_id, name, budget_limit, sort_order) VALUES (?, ?, ?, ?)", (uid, c["name"], number(c.get("budget_limit") or 0), idx))
         else:
-            conn.execute("INSERT OR IGNORE INTO expense_categories (name, budget_limit, sort_order) VALUES (?, ?, ?)", (str(c), 0.0, idx))
+            conn.execute("INSERT OR IGNORE INTO user_categories (user_id, name, budget_limit, sort_order) VALUES (?, ?, ?, ?)", (uid, str(c), 0.0, idx))
 
     for pm in data.get("payment_modes", ["UPI", "Cash", "Credit Card", "Debit Card", "Bank Transfer", "Wallet"]):
-        conn.execute("INSERT OR IGNORE INTO payment_modes (name) VALUES (?)", (pm,))
+        conn.execute("INSERT OR IGNORE INTO user_payment_modes (user_id, name) VALUES (?, ?)", (uid, pm))
 
     kit_map = {}
     for it in data.get("kitchen_items", []):
         kit_map[it["name"]] = (it.get("category", "Other"), it.get("unit", "Piece"))
-        conn.execute("INSERT OR IGNORE INTO kitchen_items (name, category, unit) VALUES (?, ?, ?)", (it["name"], it.get("category", "Other"), it.get("unit", "Piece")))
+        conn.execute("INSERT OR IGNORE INTO user_kitchen_items (user_id, name, category, unit) VALUES (?, ?, ?, ?)", (uid, it["name"], it.get("category", "Other"), it.get("unit", "Piece")))
 
     for it in data.get("daily_items", []):
-        conn.execute("INSERT OR IGNORE INTO daily_items (name, category) VALUES (?, ?)", (it["name"], it.get("category", "Other Expenses")))
+        conn.execute("INSERT OR IGNORE INTO user_daily_items (user_id, name, category) VALUES (?, ?, ?)", (uid, it["name"], it.get("category", "Other Expenses")))
 
     for row in data.get("expense_log", []):
         amt = row.get("amount")
-        amt_val = float(amt) if amt is not None and str(amt).strip() != "" else None
+        amt_val = number(amt) if amt is not None and str(amt).strip() != "" else None
         conn.execute(
-            "INSERT INTO expense_log (date, category, description, payment_mode, amount) VALUES (?, ?, ?, ?, ?)",
-            (row.get("date", ""), row.get("category", ""), row.get("description", ""), row.get("payment_mode", "UPI"), amt_val))
+            "INSERT INTO expense_log (user_id, date, category, description, payment_mode, amount) VALUES (?, ?, ?, ?, ?, ?)",
+            (uid, row.get("date", ""), row.get("category", ""), row.get("description", ""), row.get("payment_mode", "UPI"), amt_val))
 
     for row in data.get("daily_kharcha", []):
         conn.execute(
-            "INSERT INTO daily_kharcha (date, item_name, category, description, payment_mode, amount) VALUES (?, ?, ?, ?, ?, ?)",
-            (row.get("date", ""), row.get("item_name", ""), row.get("category", "Other Expenses"), row.get("description", ""), row.get("payment_mode", "UPI"), float(row.get("amount") or 0)))
+            "INSERT INTO daily_kharcha (user_id, date, item_name, category, description, payment_mode, amount) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (uid, row.get("date", ""), row.get("item_name", ""), row.get("category", "Other Expenses"), row.get("description", ""), row.get("payment_mode", "UPI"), number(row.get("amount") or 0)))
 
     for row in data.get("grocery_list", []):
         cat, unit = kit_map.get(row.get("item_name", ""), (row.get("category", "Other"), row.get("unit", "Piece")))
@@ -207,13 +271,13 @@ def _populate_from_dict(conn, data: dict):
         if row.get("unit"):
             unit = row["unit"]
         conn.execute(
-            "INSERT INTO grocery_list (date, item_name, quantity, unit, total_price, category, notes) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (row.get("date", ""), row.get("item_name", ""), float(row.get("quantity") or 0), unit, float(row.get("total_price") or 0), cat, row.get("notes", "")))
+            "INSERT INTO grocery_list (user_id, date, item_name, quantity, unit, total_price, category, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (uid, row.get("date", ""), row.get("item_name", ""), number(row.get("quantity") or 0), unit, number(row.get("total_price") or 0), cat, row.get("notes", "")))
 
     for row in data.get("len_den", []):
         conn.execute(
-            "INSERT INTO len_den (date, person_name, type, amount, payment_mode, expected_return_date, notes) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (row.get("date", ""), row.get("person_name", ""), row.get("type", "Diya (Given)"), float(row.get("amount") or 0), row.get("payment_mode", "UPI"), row.get("expected_return_date", ""), row.get("notes", "")))
+            "INSERT INTO len_den (user_id, date, person_name, type, amount, payment_mode, expected_return_date, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (uid, row.get("date", ""), row.get("person_name", ""), row.get("type", "Diya (Given)"), number(row.get("amount") or 0), row.get("payment_mode", "UPI"), row.get("expected_return_date", ""), row.get("notes", "")))
 
 
 def month_label(date_str: str) -> str:
@@ -225,32 +289,43 @@ def month_label(date_str: str) -> str:
         return ""
 
 
-def _rows(conn, sql):
-    return [dict(r) for r in conn.execute(sql).fetchall()]
+def _rows(conn, sql, params=()):
+    return [dict(r) for r in conn.execute(sql, params).fetchall()]
 
 
-def _read_tables(conn) -> dict:
-    settings = {r["key"]: r["value"] for r in _rows(conn, "SELECT key, value FROM app_settings")}
+def _read_tables(conn, uid: int | None) -> dict:
+    """All data of one person. uid=None reads an uploaded .db made before profiles existed."""
+    if uid is None:
+        prefix, categories, where, args = "", "expense_categories", "", ()
+        settings_table = "app_settings"
+    else:
+        prefix, categories, where, args = "user_", "user_categories", "WHERE user_id = ?", (uid,)
+        settings_table = "user_settings"
+
+    def rows(cols, table, order):
+        return _rows(conn, f"SELECT {cols} FROM {table} {where} ORDER BY {order}", args)
+
+    settings = {r["key"]: r["value"] for r in rows("key, value", settings_table, "key")}
     return {
         "settings": {
-            "monthly_salary": float(settings.get("monthly_salary", 40000)),
-            "monthly_budget_limit": float(settings.get("monthly_budget_limit", 25000)),
+            "monthly_salary": float(settings.get("monthly_salary", 0)),
+            "monthly_budget_limit": float(settings.get("monthly_budget_limit", 0)),
         },
-        "expense_categories": _rows(conn, "SELECT id, name, budget_limit, sort_order FROM expense_categories ORDER BY sort_order ASC, id ASC"),
-        "payment_modes": [r["name"] for r in _rows(conn, "SELECT name FROM payment_modes ORDER BY id ASC")],
-        "kitchen_items": _rows(conn, "SELECT id, name, category, unit FROM kitchen_items ORDER BY id ASC"),
-        "daily_items": _rows(conn, "SELECT id, name, category FROM daily_items ORDER BY id ASC"),
-        "expense_log": _rows(conn, "SELECT id, date, category, description, payment_mode, amount FROM expense_log ORDER BY date ASC, id ASC"),
-        "daily_kharcha": _rows(conn, "SELECT id, date, item_name, category, description, payment_mode, amount FROM daily_kharcha ORDER BY date ASC, id ASC"),
-        "grocery_list": _rows(conn, "SELECT id, date, item_name, quantity, unit, total_price, category, notes FROM grocery_list ORDER BY date ASC, id ASC"),
-        "len_den": _rows(conn, "SELECT id, date, person_name, type, amount, payment_mode, expected_return_date, notes FROM len_den ORDER BY date ASC, id ASC"),
+        "expense_categories": rows("id, name, budget_limit, sort_order", categories, "sort_order ASC, id ASC"),
+        "payment_modes": [r["name"] for r in rows("name", f"{prefix}payment_modes", "id ASC")],
+        "kitchen_items": rows("id, name, category, unit", f"{prefix}kitchen_items", "id ASC"),
+        "daily_items": rows("id, name, category", f"{prefix}daily_items", "id ASC"),
+        "expense_log": rows("id, date, category, description, payment_mode, amount", "expense_log", "date ASC, id ASC"),
+        "daily_kharcha": rows("id, date, item_name, category, description, payment_mode, amount", "daily_kharcha", "date ASC, id ASC"),
+        "grocery_list": rows("id, date, item_name, quantity, unit, total_price, category, notes", "grocery_list", "date ASC, id ASC"),
+        "len_den": rows("id, date, person_name, type, amount, payment_mode, expected_return_date, notes", "len_den", "date ASC, id ASC"),
     }
 
 
-def get_full_state() -> dict:
+def get_full_state(uid: int) -> dict:
     with get_conn() as conn:
-        state = _read_tables(conn)
-        backups = _list_backups(conn)
+        state = _read_tables(conn, uid)
+        backups = _list_backups(conn, uid)
 
     for key in ("expense_log", "daily_kharcha", "grocery_list"):
         for r in state[key]:
@@ -298,26 +373,26 @@ def _backup_payload(tables: dict, mode: str) -> dict:
     return payload
 
 
-def create_backup(mode: str = "auto") -> dict:
+def create_backup(uid: int, mode: str = "auto") -> dict:
     prefix = {"manual": "manual_backup", "startup": "startup_backup", "pre_restore": "pre_restore_backup"}.get(mode, "auto_backup")
     with get_conn() as conn:
-        payload = _backup_payload(_read_tables(conn), mode)
+        payload = _backup_payload(_read_tables(conn, uid), mode)
         ts = now().strftime("%Y-%m-%d_%H-%M-%S-%f")[:-3]
-        fname = f"{prefix}_{ts}.json"
+        fname = f"{prefix}_{ts}_u{uid}.json"
         text = json.dumps(payload, ensure_ascii=False)
-        conn.execute("INSERT INTO app_backups (filename, mode, created_at, payload) VALUES (?, ?, ?, ?)",
-                     (fname, mode, payload["backup_meta"]["created_at"], text))
+        conn.execute("INSERT INTO app_backups (user_id, filename, mode, created_at, payload) VALUES (?, ?, ?, ?, ?)",
+                     (uid, fname, mode, payload["backup_meta"]["created_at"], text))
         # prune old automatic backups
         conn.execute(
-            "DELETE FROM app_backups WHERE mode IN ('auto', 'startup', 'pre_restore') AND id NOT IN "
-            "(SELECT id FROM (SELECT id FROM app_backups WHERE mode IN ('auto', 'startup', 'pre_restore') ORDER BY id DESC LIMIT ?) keep)",
-            (MAX_AUTO_BACKUPS,))
+            "DELETE FROM app_backups WHERE user_id = ? AND mode IN ('auto', 'startup', 'pre_restore') AND id NOT IN "
+            "(SELECT id FROM (SELECT id FROM app_backups WHERE user_id = ? AND mode IN ('auto', 'startup', 'pre_restore') ORDER BY id DESC LIMIT ?) keep)",
+            (uid, uid, MAX_AUTO_BACKUPS))
     return {"filename": fname, "meta": payload["backup_meta"], "json": text}
 
 
-def _list_backups(conn) -> list:
+def _list_backups(conn, uid: int) -> list:
     out = []
-    for r in _rows(conn, "SELECT filename, mode, created_at, payload FROM app_backups ORDER BY id DESC LIMIT 40"):
+    for r in _rows(conn, "SELECT filename, mode, created_at, payload FROM app_backups WHERE user_id = ? ORDER BY id DESC LIMIT 40", (uid,)):
         try:
             meta = json.loads(r["payload"]).get("backup_meta", {})
         except Exception:
@@ -336,22 +411,17 @@ def _list_backups(conn) -> list:
     return out
 
 
-def list_backups() -> list:
-    with get_conn() as conn:
-        return _list_backups(conn)
-
-
-def restore_from_json_dict(data: dict) -> dict:
+def restore_from_json_dict(uid: int, data: dict) -> dict:
     if not isinstance(data, dict) or ("expense_log" not in data and "grocery_list" not in data and "len_den" not in data):
         raise ValueError("Invalid backup JSON format: missing expense/grocery/lenden tables.")
     try:
-        create_backup(mode="pre_restore")
+        create_backup(uid, "pre_restore")
     except Exception:
         pass
     with get_conn() as conn:
-        for tbl in ["expense_log", "daily_kharcha", "grocery_list", "len_den", "expense_categories", "payment_modes", "kitchen_items", "daily_items"]:
-            conn.execute(f"DELETE FROM {tbl}")
-        _populate_from_dict(conn, data)
+        for tbl in [*LOG_TABLES, *LIST_TABLES]:
+            conn.execute(f"DELETE FROM {tbl} WHERE user_id = ?", (uid,))
+        _populate_from_dict(conn, uid, data)
     return {"status": "restored", "records": {
         "expense_log": len(data.get("expense_log", [])),
         "daily_kharcha": len(data.get("daily_kharcha", [])),
@@ -360,13 +430,13 @@ def restore_from_json_dict(data: dict) -> dict:
     }}
 
 
-def restore_from_backup_file(filename: str) -> dict:
+def restore_from_backup_file(uid: int, filename: str) -> dict:
     with get_conn() as conn:
-        row = conn.execute("SELECT payload FROM app_backups WHERE filename = ?", (os.path.basename(filename),)).fetchone()
+        row = conn.execute("SELECT payload FROM app_backups WHERE user_id = ? AND filename = ?", (uid, os.path.basename(filename),)).fetchone()
     if row is None:
         raise FileNotFoundError(f"Backup not found: {filename}")
     payload = row["payload"] if isinstance(row, dict) else row[0]
-    res = restore_from_json_dict(json.loads(payload))
+    res = restore_from_json_dict(uid, json.loads(payload))
     res["file"] = filename
     return res
 
@@ -382,7 +452,8 @@ def sqlite_bytes_to_dict(raw: bytes) -> dict:
         ok = src.execute("PRAGMA integrity_check;").fetchone()[0]
         if str(ok).lower() != "ok":
             raise ValueError(f"Uploaded .db file is corrupted: {ok}")
-        tables = _read_tables(_SqliteOnly(src))
+        has_users = src.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='users'").fetchone()
+        tables = _read_tables(_SqliteOnly(src), OWNER_ID if has_users else None)
         src.close()
         return tables
     finally:
